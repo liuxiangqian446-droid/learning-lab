@@ -1,0 +1,73 @@
+{
+  "files": {
+    "topics": {
+      "rows": 4221,
+      "sha": "5cf71b3c843e57f7a6cdfea8a46fee4affc32aee"
+    },
+    "dependencies": {
+      "rows": 6681,
+      "sha": "2c0af4f098eb12a9e0c2295b72a0fcacae3b067d"
+    },
+    "cn-curriculum-standards": {
+      "rows": 18,
+      "sha": "6521766d91be28a2c3dae761f4c10549d29e761a"
+    },
+    "id-aliases": {
+      "rows": 2,
+      "sha": "dfc57257d161e27f5f1b7ed2dfda5cae3fae840d"
+    },
+    "questions/math": {
+      "rows": 3627,
+      "sha": "2aa6344497dd0ccf852c52ffd3b321caaeb1ac40"
+    },
+    "questions/chinese": {
+      "rows": 3308,
+      "sha": "bd14e56eea266c710b14e2a5f5c526f0499197b4"
+    },
+    "questions/english": {
+      "rows": 3164,
+      "sha": "8c9f943fe2db097fd085e4d67ccae7c6c7712cb2"
+    },
+    "questions/physics": {
+      "rows": 1076,
+      "sha": "5af04a9380ea23da817be2294ddfb263f44ab498"
+    },
+    "questions/chemistry": {
+      "rows": 588,
+      "sha": "04c4388cfb82ad026ebb2055844a6cd7fa3cf96e"
+    },
+    "questions/biology": {
+      "rows": 804,
+      "sha": "83efbbceca5eec3ffba1c6efe36163b8f30b5e58"
+    },
+    "questions/history": {
+      "rows": 1016,
+      "sha": "9a1eaa02f1893f6b52b0d15ce1a4554bc654deac"
+    },
+    "questions/geography": {
+      "rows": 712,
+      "sha": "066f39f45552b49f20975281a7cd4ebc21b87494"
+    },
+    "questions/morality": {
+      "rows": 1076,
+      "sha": "f15dcce746643876f0dbcf5d4378518e87790d3b"
+    },
+    "questions/science": {
+      "rows": 1048,
+      "sha": "7949ca2402379f6619534b89fe1c3e0f80cca454"
+    },
+    "questions/politics": {
+      "rows": 612,
+      "sha": "da4699b20d33f5b90250927d78136bc80ae3d50a"
+    }
+  },
+  "questionTypes": {
+    "numeric": 2931,
+    "choice": 14071,
+    "self": 6,
+    "short": 23
+  },
+  "figures": 605,
+  "engine": "fed77aaa532cca9f4c932ca3649bb29d97e60368",
+  "englishVisuals": "91fca5d35e055235067e6d252b555f3efca712fd"
+}

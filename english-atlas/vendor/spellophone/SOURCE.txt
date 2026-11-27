@@ -1,0 +1,6 @@
+Speech engine: @spelling-creator/spellophone 0.2.1, GPL-3.0-or-later.
+This directory serves the browser build and English-only voice data.
+Corresponding sources: source/spellophone-v0.2.1.tar.gz and source/espeak-ng-1.52.0.tar.gz.
+The Spellophone archive contains the patches, toolchain instructions, and build scripts.
+https://github.com/Spelling-Creator/spellophone/tree/v0.2.1
+https://github.com/espeak-ng/espeak-ng/tree/1.52.0

@@ -1,0 +1,84 @@
+import { subjects, graphSubject, gradeName, normalizeChapter } from './curriculum-model.mjs';
+
+const pageSize=24;
+
+export function mountTopicIndex({panel,db,el,button,filters,openTopic}) {
+  const topics=db.topics.filter(topic=>!topic.external);
+  const card=el('section',undefined,'learning-card');
+  card.append(el('h2','知识点索引'),el('p','按学科和年级浏览，或搜索知识点名称、编号和章节。','support'));
+
+  function field(id,label,control) {
+    const wrap=el('div');
+    const caption=el('label',label);caption.htmlFor=id;
+    control.id=id;wrap.append(caption,control);
+    return wrap;
+  }
+  function options(control,rows,value) {
+    control.replaceChildren();
+    for(const [key,name] of rows) {
+      const option=el('option',name);option.value=key;control.add(option);
+    }
+    control.value=value;
+  }
+
+  const subject=el('select'),grade=el('select'),search=el('input');
+  search.type='search';search.autocomplete='off';search.placeholder='例如：配方法、密度';search.value=filters.query;
+  options(subject,[['','全部学科'],...Object.entries(subjects)],filters.subject);
+  const controls=el('div',undefined,'index-filters');
+  controls.append(field('index-subject','学科',subject),field('index-grade','年级',grade),field('index-search','搜索知识点',search));
+  const count=el('p',undefined,'hint');count.setAttribute('role','status');
+  card.append(controls,count);
+  const results=el('section',undefined,'learning-card index-results');results.setAttribute('aria-label','索引结果');
+  const rows=el('ul',undefined,'tool-list');
+  const empty=el('p','没有找到匹配的知识点，可以修改关键词或筛选条件。','hint');
+  const pager=el('div',undefined,'actions index-pagination');
+  const previous=button('上一页',()=>{filters.page--;renderResults();});
+  const next=button('下一页',()=>{filters.page++;renderResults();});
+  const current=el('span');
+  current.setAttribute('aria-live','polite');
+  pager.append(previous,current,next);results.append(rows,empty,pager);
+  panel.append(card,results);
+
+  function topicGrade(topic) {
+    return topic.grade>=10?'senior':String(topic.grade);
+  }
+  function subjectTopics() {
+    return topics.filter(topic=>!filters.subject||graphSubject(topic)===filters.subject);
+  }
+  function renderGrades() {
+    const grouped=new Map();
+    for(const topic of subjectTopics()) {
+      grouped.set(topicGrade(topic),topic.grade>=10?'高中':gradeName(topic.grade,topic));
+    }
+    if(!grouped.has(filters.grade))filters.grade='';
+    const grades=[...grouped].sort(([a],[b])=>Number(a==='senior'?10:a)-Number(b==='senior'?10:b));
+    options(grade,[['','全部年级'],...grades],filters.grade);
+  }
+  function renderResults() {
+    const term=filters.query.trim().toLowerCase();
+    const matches=subjectTopics().filter(topic=>(!filters.grade||topicGrade(topic)===filters.grade)&&
+      (!term||[topic.name,topic.id,topic.chapter].some(text=>String(text??'').toLowerCase().includes(term))));
+    const pages=Math.max(1,Math.ceil(matches.length/pageSize));
+    filters.page=Math.min(Math.max(1,filters.page),pages);
+    count.textContent='共 '+matches.length.toLocaleString()+' 个知识点';
+    const offset=(filters.page-1)*pageSize;
+    rows.replaceChildren(...matches.slice(offset,offset+pageSize).map(topic=>{
+      const item=el('li');
+      const info=el('div');
+      info.append(el('strong',topic.name),el('p',subjects[graphSubject(topic)]+' · '+normalizeChapter(topic)+' · '+topic.id,'hint'));
+      const actions=el('div',undefined,'actions');
+      actions.append(button('查看图谱',()=>openTopic(topic.id,'graph')),button('诊断',()=>openTopic(topic.id,'diagnose')));
+      item.append(info,actions);return item;
+    }));
+    empty.hidden=Boolean(matches.length);
+    pager.hidden=pages<=1;
+    previous.disabled=filters.page<=1;
+    next.disabled=filters.page>=pages;
+    current.textContent=filters.page+' / '+pages+' 页';
+  }
+
+  subject.addEventListener('change',()=>{filters.subject=subject.value;filters.page=1;renderGrades();renderResults();});
+  grade.addEventListener('change',()=>{filters.grade=grade.value;filters.page=1;renderResults();});
+  search.addEventListener('input',()=>{filters.query=search.value;filters.page=1;renderResults();});
+  renderGrades();renderResults();
+}

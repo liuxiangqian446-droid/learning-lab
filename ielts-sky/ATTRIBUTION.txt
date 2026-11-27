@@ -1,0 +1,8 @@
+雅思星空 / IELTS Sky
+
+Based on Word Atlas, revision 0f1bae41fe5428f0f44781e60282525407b5ae46.
+https://github.com/designfuchen/word-atlas
+Application code: MIT, see LICENSE.
+Vocabulary, illustrations and recordings: Word Atlas contributors — CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+Changes in this adaptation: product name, site navigation, local storage names, removed PWA/offline and About routes. Vocabulary and media files retain their upstream content.
