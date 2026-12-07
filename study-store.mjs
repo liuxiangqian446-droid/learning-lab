@@ -62,6 +62,17 @@ export function readStudy() {
   return raw ? validate(JSON.parse(raw)) : empty();
 }
 
+export function activeStudyProfile(state=readStudy()) {
+  return state.profiles.find(row=>row.id===state.active);
+}
+
+export function setStudyEdition(subject, edition) {
+  return updateStudy(state=>{
+    const profile=activeStudyProfile(state);
+    profile.editions={...profile.editions,[subject]:edition};
+  });
+}
+
 export function mergeStudy(existing, imported) {
   const incoming = validate(imported);
   const unique = (before, after, key, time) => {

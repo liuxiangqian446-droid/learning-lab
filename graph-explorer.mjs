@@ -1,12 +1,13 @@
-import { subjects, gradeName, graphSubject, normalizeChapter, volumeOf, asText } from './curriculum-model.mjs';
+import { subjects, gradeName, graphSubject, normalizeChapter, volumeOf, asText } from './curriculum-model.mjs?v=2';
+import { inEdition, topicStage } from './catalog-editions.mjs?v=1';
 
 const stageLabels={all:'全部',primary:'小学',junior:'初中',senior:'高中'};
 const topicTypes={conceptual:'概念知识',procedural:'程序性技能',factual:'事实知识',metacognitive:'元认知知识'};
 const chineseGrades=['','一','二','三','四','五','六','七','八','九'];
 const svgNamespace='http://www.w3.org/2000/svg';
 
-const stageOf = grade=>grade<=6?'primary':grade<=9?'junior':'senior';
 function volumeLabel(topic) {
+  if(topic.catalog)return topic.catalog.volume;
   return chineseGrades[topic.grade]
     ? chineseGrades[topic.grade]+'年级'+({上:'上册',下:'下册',全:'全一册'}[topic.semester]??'')
     : volumeOf(topic);
@@ -84,7 +85,7 @@ function draw(container, graph, topic, depth, select, zoomValue, count) {
   for(const [id,{x,y}] of layout.nodes) {
     const row=graph.byId[id], active=id===topic.id;
     const group=svg('g',{role:'button',tabindex:0,'aria-label':row.name,'aria-pressed':active,transform:`translate(${x} ${y})`,
-      class:'explore-node node-'+(active?'current':stageOf(row.grade))});
+      class:'explore-node node-'+(active?'current':topicStage(row))});
     const title=svg('title');title.textContent=row.name;
     const text=svg('text',{y:5,'text-anchor':'middle'});
     text.textContent=row.name.length>8?row.name.slice(0,7)+'…':row.name;
@@ -131,9 +132,9 @@ function draw(container, graph, topic, depth, select, zoomValue, count) {
   return {zoom,fit:()=>{factor=1;x=0;y=0;update();}};
 }
 
-export function mountGraphExplorer({panel, graph, db, subject, goal, el, button, changeSubject, onSelect, diagnose}) {
-  const nodes=graph.topics.filter(row=>!row.external&&graphSubject(row)===subject);
-  const preferred=graph.byId[goal] ?? (subject==='math'?graph.byId.cnm_221:null) ?? nodes[0];
+export function mountGraphExplorer({panel, graph, db, subject, goal, el, button, changeSubject, editionControl, onSelect, diagnose}) {
+  const nodes=graph.topics.filter(row=>!row.external&&graphSubject(row)===subject&&inEdition(row,graph.edition));
+  const preferred=graph.byId[goal] ?? (subject==='math'&&!graph.edition?graph.byId.cnm_221:null) ?? nodes[0];
   if(!preferred){panel.append(el('h2','这个学科暂无图谱'));return;}
   let selected=preferred, depth=2, stage='all', degree='', domain='', canvas;
   const openVolumes=new Set(),openChapters=new Set();
@@ -158,6 +159,7 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
   fillSelect(subjectSelect,Object.entries(subjects),subject);
   subjectSelect.addEventListener('change',()=>changeSubject(subjectSelect.value));
   title.append(heading,subjectSelect);
+  if(editionControl)title.append(editionControl);
   const mobile=el('div',undefined,'explore-mobile-tabs');
   const layout=el('div',undefined,'explore-layout');
   const rail=el('aside',undefined,'explore-directory');rail.setAttribute('aria-label','知识点目录');
@@ -166,7 +168,7 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
   const search=el('input');search.type='search';search.setAttribute('aria-label','搜索知识点');search.placeholder='搜索名称、章节或编号';
   search.autocomplete='off';controls.append(search);
   const stages=el('div',undefined,'explore-stage-tabs');
-  const stageButtons=Object.entries(stageLabels).map(([key,name])=>{
+  const stageButtons=Object.entries(stageLabels).filter(([key])=>key==='all'||nodes.some(row=>topicStage(row)===key)).map(([key,name])=>{
     const control=button(name,()=>{
       stage=key;degree='';updateFilters();renderDirectory();
     },'explore-chip stage-'+key);
@@ -226,7 +228,7 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
     }
   }
   function updateFilters() {
-    const visible=nodes.filter(row=>stage==='all'||stageOf(row.grade)===stage);
+    const visible=nodes.filter(row=>stage==='all'||topicStage(row)===stage);
     const grades=[...new Set(visible.map(row=>row.grade))].sort((a,b)=>a-b);
     const domains=[...new Set(visible.map(row=>row.domain).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
     if(!domains.includes(domain))domain='';
@@ -236,7 +238,7 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
   }
   function renderDirectory() {
     const term=search.value.trim().toLowerCase();
-    const matches=nodes.filter(row=>(stage==='all'||stageOf(row.grade)===stage)&&(!degree||row.grade===Number(degree))&&
+    const matches=nodes.filter(row=>(stage==='all'||topicStage(row)===stage)&&(!degree||row.grade===Number(degree))&&
       (!domain||row.domain===domain)&&(!term||[row.name,row.id,row.chapter].some(value=>asText(value).toLowerCase().includes(term))));
     found.textContent='显示 '+matches.length.toLocaleString()+' / '+nodes.length.toLocaleString();
     const groups=new Map();
@@ -286,8 +288,9 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
     detail.replaceChildren();
     const title=el('h3',selected.name);title.id='explore-topic-title';
     const meta=el('p',undefined,'explore-topic-meta');
-    meta.append(el('span',stageLabels[stageOf(selected.grade)],'topic-stage stage-'+stageOf(selected.grade)),el('code',selected.id));
+    meta.append(el('span',stageLabels[topicStage(selected)],'topic-stage stage-'+topicStage(selected)),el('code',selected.id));
     detail.append(title,meta,button('诊断这个知识点',()=>diagnose(selected),'explore-diagnose'));
+    if(graph.edition&&!selected.catalog)detail.append(el('p','此先修点尚无本教材的映射，诊断时使用主目录。','hint'));
     const data=el('dl',undefined,'explore-topic-facts');
     for(const [label,value] of [['年级／册次',volumeLabel(selected)],['领域',selected.domain],
       ['类型',topicTypes[selected.type]],['章节',selected.chapter]]) {
@@ -295,7 +298,9 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
       const row=el('div');row.append(el('dt',label),el('dd',value));data.append(row);
     }
     detail.append(data);
+    if(selected.catalog?.note)detail.append(el('p',selected.catalog.note,'hint'));
     if(selected.description)detail.append(el('p',selected.description,'topic-description'));
+    if(selected.root_reason)detail.append(el('h4','起点依据'),el('p',selected.root_reason,'relation-reason'));
     if(selected.mastery_criteria?.length) {
       const list=el('ul',undefined,'topic-mastery');
       for(const criterion of selected.mastery_criteria)list.append(el('li',asText(criterion)));

@@ -1,11 +1,11 @@
 import { catalog } from './catalog.mjs';
 import { classroom } from './classroom.mjs';
 import { createAssessment, status, studyOrder } from './assessment.mjs';
-import { guest, readStudy, updateStudy } from './study-store.mjs?v=6';
-import { showStudyTool } from './study-tools.mjs?v=16';
+import { guest, readStudy, updateStudy } from './study-store.mjs?v=7';
+import { showStudyTool } from './study-tools.mjs?v=17';
 import { practiceScope, scopeLabels } from './practice-scope.mjs';
-import { createCurriculumUI, svgImage } from './curriculum-ui.mjs?v=16';
-import { assessValue } from './curriculum-model.mjs';
+import { createCurriculumUI, svgImage } from './curriculum-ui.mjs?v=17';
+import { assessValue } from './curriculum-model.mjs?v=2';
 
 const rail = document.querySelector('#subject-buttons');
 const path = document.querySelector('#knowledge-path');
@@ -89,7 +89,7 @@ function switchView(next) {
   if (next===view) return;
   confirmChange('切换页面',()=>{
     if (assessment?.next()) assessment=null;
-    if (view==='diagnose' && curriculum.hasPending()) curriculum.clearRun();
+    if (view==='diagnose' && fullCurriculum) curriculum.clearRun();
     if (next==='home'||next==='index') fullCurriculum=true;
     view=next;
     window.scrollTo(0,0);
@@ -267,8 +267,8 @@ function answerForm(item, advance, allowSkip = false) {
       radio.name = 'choice';
       radio.value = choice.key;
       const option = el('label', undefined, 'choice');
-      option.append(radio, el('span', choice.key + '  ' + (choice.text ?? '')));
       const image=svgImage(choice.figure,'选项 '+choice.key+' 的附图');
+      option.append(radio,el('span',choice.key+'  '+(image&&item.hideChoiceText?'':choice.text??'')));
       if(image)option.append(image);
       options.append(option);
     }

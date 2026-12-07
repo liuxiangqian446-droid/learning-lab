@@ -1,9 +1,9 @@
-import { subjects, graphSubject, gradeName, normalizeChapter } from './curriculum-model.mjs';
+import { subjects, graphSubject, gradeName, normalizeChapter } from './curriculum-model.mjs?v=2';
 
 const pageSize=24;
 
-export function mountTopicIndex({panel,db,el,button,filters,openTopic}) {
-  const topics=db.topics.filter(topic=>!topic.external);
+export function mountTopicIndex({panel,topics,el,button,filters,editionControl,changeSubject,openTopic}) {
+  topics=topics.filter(topic=>!topic.external);
   const card=el('section',undefined,'learning-card');
   card.append(el('h2','知识点索引'),el('p','按学科和年级浏览，或搜索知识点名称、编号和章节。','support'));
 
@@ -26,6 +26,7 @@ export function mountTopicIndex({panel,db,el,button,filters,openTopic}) {
   options(subject,[['','全部学科'],...Object.entries(subjects)],filters.subject);
   const controls=el('div',undefined,'index-filters');
   controls.append(field('index-subject','学科',subject),field('index-grade','年级',grade),field('index-search','搜索知识点',search));
+  if(editionControl)card.append(editionControl);
   const count=el('p',undefined,'hint');count.setAttribute('role','status');
   card.append(controls,count);
   const results=el('section',undefined,'learning-card index-results');results.setAttribute('aria-label','索引结果');
@@ -40,7 +41,7 @@ export function mountTopicIndex({panel,db,el,button,filters,openTopic}) {
   panel.append(card,results);
 
   function topicGrade(topic) {
-    return topic.grade>=10?'senior':String(topic.grade);
+    return !topic.catalog&&topic.grade>=10?'senior':String(topic.grade);
   }
   function subjectTopics() {
     return topics.filter(topic=>!filters.subject||graphSubject(topic)===filters.subject);
@@ -48,7 +49,8 @@ export function mountTopicIndex({panel,db,el,button,filters,openTopic}) {
   function renderGrades() {
     const grouped=new Map();
     for(const topic of subjectTopics()) {
-      grouped.set(topicGrade(topic),topic.grade>=10?'高中':gradeName(topic.grade,topic));
+      const key=topicGrade(topic);
+      grouped.set(key,key==='senior'?'高中':gradeName(topic.grade,topic));
     }
     if(!grouped.has(filters.grade))filters.grade='';
     const grades=[...grouped].sort(([a],[b])=>Number(a==='senior'?10:a)-Number(b==='senior'?10:b));
@@ -77,7 +79,7 @@ export function mountTopicIndex({panel,db,el,button,filters,openTopic}) {
     current.textContent=filters.page+' / '+pages+' 页';
   }
 
-  subject.addEventListener('change',()=>{filters.subject=subject.value;filters.page=1;renderGrades();renderResults();});
+  subject.addEventListener('change',()=>{filters.subject=subject.value;filters.grade='';filters.page=1;changeSubject();});
   grade.addEventListener('change',()=>{filters.grade=grade.value;filters.page=1;renderResults();});
   search.addEventListener('input',()=>{filters.query=search.value;filters.page=1;renderResults();});
   renderGrades();renderResults();

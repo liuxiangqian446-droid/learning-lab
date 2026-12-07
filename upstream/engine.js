@@ -566,8 +566,10 @@
     // 资源页没有写进某一课的项目，例如「七年级上册 待核」。仍算进该册，不假装有单元号。
     const pend = /^([一二三四五六七八九])年级([上下全])册 待核$/.exec(s);
     if (pend) return { volume: pend[1] + pend[2], chapterNo: '待核', chapterName: '未挂到具体单元', section: '' };
-    const pi = /^([一二三四五六])年级([上下])册 (综合与实践) (.+)$/.exec(s);
+    const pi = /^([一二三四五六九])年级([上下])册 (综合与实践) (.+)$/.exec(s);
     if (pi) return { volume: pi[1] + pi[2], chapterNo: pi[3], chapterName: pi[4], section: '' };
+    const oldLesson = /^([六七八九])年级([上下])册 (旧版课时) (.+)$/.exec(s);
+    if (oldLesson) return { volume: oldLesson[1] + oldLesson[2], chapterNo: oldLesson[3], chapterName: oldLesson[4], section: '' };
     // 小学英语复习 / Recycle（如「四年级上册 复习 Let's help!」）
     const prev = /^([一二三四五六])年级([上下])册 (复习) (.+)$/.exec(s);
     if (prev) return { volume: prev[1] + prev[2], chapterNo: prev[3], chapterName: prev[4], section: '' };
@@ -751,7 +753,9 @@
     const list = [];
     graph.topics.forEach(function (t) {
       if (t.external || !inOrder.has(t.id)) return;
-      const c = parseChapter(t.chapter);
+      const c = t.catalog
+        ? { volume:t.catalog.volume, chapterNo:'', chapterName:t.catalog.unit }
+        : parseChapter(t.chapter);
       const parts = [c.volume, c.chapterNo, c.chapterName].filter(Boolean);
       const key = parts.join(' ');
       let ch = byKey[key];

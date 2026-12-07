@@ -1,0 +1,70 @@
+// Each catalogue maps existing knowledge-point IDs to the placement in one textbook.
+const editions = {
+  math: [
+    ['hujiao-math','沪教版 · 小学'],
+    ['hujiao-math-junior','沪教版 · 初中'],
+    ['hujiao-math-senior','沪教版 · 高中'],
+  ],
+  english: [
+    ['hujiao-english','沪教版 · 小学'],
+    ['hujiao-english-junior','牛津上海版 · 初中'],
+    ['hujiao-english-senior','沪教版 · 高中'],
+  ],
+  physics: [['hukeji-physics-junior','沪科技版 · 初中'],['hukeji-physics-senior','沪科技版 · 高中']],
+  chemistry: [['hujiao-chemistry-junior','沪教版 · 初中'],['hukeji-chemistry-senior','沪科技版 · 高中']],
+  biology: [['hujiao-biology-junior','沪教版 · 初中'],['hukeji-biology-senior','沪科技版 · 高中']],
+  geography: [['zhongtu-geography-junior','中华中图版 · 初中'],['zhongtu-geography-senior','中图中华地图版 · 高中']],
+};
+const labels = new Map(Object.values(editions).flat());
+const requests = new Map();
+const years = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+export const editionChoices = subject => [['','主目录'],...(Object.hasOwn(editions,subject)?editions[subject]:[])];
+export const editionLabel = id => labels.get(id) ?? '';
+export function preferredEdition(profile, subject) {
+  const id=profile?.editions?.[subject];
+  return editionChoices(subject).some(([key])=>key===id)?id:'';
+}
+
+export function getEdition(subject, id) {
+  if(!id || !editionChoices(subject).some(([key])=>key===id))return Promise.resolve(null);
+  if(!requests.has(id))requests.set(id,fetch(new URL('./source-data/mappings/'+id+'.json',import.meta.url))
+    .then(response=>{
+      if(!response.ok)throw new Error('教材映射暂时无法读取');
+      return response.json();
+    })
+    .then(data=>({id,subject,stage:data.stage,label:editionLabel(id),entries:data.entries}))
+    .catch(error=>{requests.delete(id);throw error;}));
+  return requests.get(id);
+}
+
+export function projectTopic(topic, edition) {
+  if(!edition||!Object.hasOwn(edition.entries,topic.id))return topic;
+  const placement=edition.entries[topic.id];
+  const grade=placement.grade;
+  const semester=placement.term===1?'上':placement.term===2?'下':'全';
+  const year=grade>=10?'高'+years[grade-9]:years[grade]+'年级';
+  const volume=placement.volume||year+({上:'上册',下:'下册',全:'全册'}[semester]);
+  const unit=placement.unit||placement.chapter||'未分单元';
+  const chapter=[volume,unit,placement.chapter===unit?'':placement.chapter].filter(Boolean).join(' · ');
+  return {...topic,grade,semester,chapter,catalog:{stage:edition.stage,year,volume,unit,note:placement.note}};
+}
+
+export const inEdition = (topic, edition) => !edition || Boolean(topic.catalog);
+export const topicStage = topic => topic.catalog?.stage ?? (topic.grade<=6?'primary':topic.grade<=9?'junior':'senior');
+
+export function editionPicker({el,id,subject,value,change,labelText='教材版本'}) {
+  const choices=editionChoices(subject);
+  if(choices.length===1)return null;
+  const wrap=el('div',undefined,'edition-control');
+  const label=el('label',labelText);label.htmlFor=id;
+  const select=el('select');select.id=id;
+  for(const [key,name] of choices){
+    const option=el('option',key?name+'（映射草稿）':name);
+    option.value=key;select.add(option);
+  }
+  select.value=value;
+  select.addEventListener('change',()=>change(select.value));
+  wrap.append(label,select);
+  return wrap;
+}

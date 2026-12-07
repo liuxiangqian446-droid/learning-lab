@@ -1,7 +1,8 @@
 import { renderVocabulary } from './vocabulary-ui.mjs?v=4';
 import { renderEnglishPractice } from './english-practice.mjs?v=3';
-import { wrongEntries, reviewWrong, setWrongDismissed, updateStudy, mergeStudy, guest, removeStudyProfile } from './study-store.mjs?v=6';
-import { E, subjects, getGraph, graphSubject, gradeName } from './curriculum-model.mjs';
+import { wrongEntries, reviewWrong, setWrongDismissed, updateStudy, mergeStudy, guest, removeStudyProfile, activeStudyProfile } from './study-store.mjs?v=7';
+import { E, subjects, getGraph, getQuestionBank, graphSubject, gradeName, asText } from './curriculum-model.mjs?v=2';
+import { preferredEdition, editionChoices, editionLabel, editionPicker, inEdition } from './catalog-editions.mjs?v=1';
 
 const childGrades=['一年级','二年级','三年级','四年级','五年级','六年级','七年级','八年级','九年级','高一','高二','高三'];
 const textbooks=['人教版','统编版','教科版','北师大版','苏教版','沪教版','外研版','译林版','其他'];
@@ -75,7 +76,7 @@ export function showStudyTool(view, ui, state) {
         list('近期薄弱点',weak.filter(({run})=>matches(run)),({ result,run })=>
           line(result.name,result.status,button('再测所在专题',()=>retest(run)))),
         list('已完成诊断',runs.filter(matches),run=>line(run.subject+' · '+run.unit,
-          dateLabel(run.saved)+' · 实际作答 '+run.answers.filter(a=>a.value!==null).length+' 题',
+          [dateLabel(run.saved),editionLabel(run.edition),'实际作答 '+run.answers.filter(a=>a.value!==null).length+' 题'].filter(Boolean).join(' · '),
           button('查看报告',()=>preview(run)),button('再测',()=>retest(run)))));
     }
     filter.select.addEventListener('change',renderRecords);
@@ -87,16 +88,35 @@ export function showStudyTool(view, ui, state) {
   if (view === 'wrong') {
     heading('错题本',profileName?'当前档案 · '+profileName:'重做错题，查看到期复测。');
     const records=wrongEntries(state,profile,Date.now(),true);
+    const banks=new Set(records.filter(({run,item})=>run.bank==='curriculum'&&item.questionId&&
+      Object.hasOwn(subjects,run.subjectId)).map(({run})=>run.subjectId));
+    if(banks.has('politics'))banks.add('morality');
+    const currentQuestions=new Map();
+    let loadingQuestions=Boolean(banks.size);
+    function updatedItem(entry) {
+      const {item,run}=entry;
+      const q=run.bank==='curriculum'&&currentQuestions.get(item.questionId);
+      if(!q)return item;
+      return {...item,prompt:q.prompt,answer:asText(q.answer),choices:q.choices,figure:q.figure,
+        hideChoiceText:q.hideChoiceText,explanation:q.explanation,
+        questionSpec:{type:q.type,answer:q.answer,unordered:q.unordered,percent:q.percent,choices:q.choices}};
+    }
     const page=el('section',undefined,'wrong-print-sheet');
     const print=button('打印练习页',()=>{
       page.replaceChildren(el('h2','错题重做练习'+(profileName?' · '+profileName:'')));
       const questions=el('ol');
-      for(const {item,run} of matches) {
+      for(const entry of matches) {
+        const {run}=entry;
+        const item=updatedItem(entry);
         const question=el('li');
         question.append(el('p',run.subject+' · '+item.name,'hint'),el('p',item.prompt));
         const figure=ui.svgImage?.(item.figure,'题目附图');
         if(figure)question.append(figure);
-        for(const choice of item.choices??[])question.append(el('p',choice.key+'．'+choice.text));
+        for(const choice of item.choices??[]) {
+          const image=ui.svgImage?.(choice.figure,'选项 '+choice.key+' 附图');
+          question.append(el('p',choice.key+'．'+(image&&item.hideChoiceText?'':choice.text)));
+          if(image)question.append(image);
+        }
         question.append(el('p','作答 ____________________'));
         if(withAnswers.checked) {
           question.append(el('p','参考答案 '+answerText(item,item.answer)));
@@ -114,6 +134,8 @@ export function showStudyTool(view, ui, state) {
     const subject=subjectFilter(records,row=>row.run);
     const status=filterSelect('wrong-status','复测状态',[['','全部状态'],['due','待复测'],['progress','复测中'],['done','已完成复测'],['dismissed','已移出']]);
     const body=el('div');
+    const notices=el('p',loadingQuestions?'正在读取新版题目…':'','hint');
+    notices.setAttribute('role','status');notices.hidden=!loadingQuestions;
     const bulk=button('移出本次筛选结果',()=>{
       const keys=matches.map(row=>row.key);
       ui.confirmAction('移出筛选到的错题？',
@@ -121,25 +143,34 @@ export function showStudyTool(view, ui, state) {
         '确认移出',()=>mutate(next=>setWrongDismissed(next,profile,keys,true)),'取消');
     });
     filters.append(subject.field,status.field,print,answerOption,bulk);
-    panel.append(filters,body);
+    panel.append(filters,notices,body);
     const statusOf=row=>row.dismissed?'dismissed':row.stage===4?'done':row.dueNow?'due':'progress';
     let matches=[];
     function renderRecords() {
       page.remove();
       matches=records.filter(row=>(!subject.select.value||row.run.subjectId===subject.select.value)&&
         (status.select.value?statusOf(row)===status.select.value:!row.dismissed));
-      print.disabled=matches.length===0||status.select.value==='dismissed';
-      bulk.disabled=print.disabled;
+      bulk.disabled=matches.length===0||status.select.value==='dismissed';
+      print.disabled=bulk.disabled||loadingQuestions;
       body.replaceChildren(list('错题记录',matches,renderEntry));
     }
     filters.addEventListener('change',renderRecords);
     renderRecords();
+    if(loadingQuestions)Promise.allSettled([...banks].map(getQuestionBank)).then(results=>{
+      if(!body.isConnected)return;
+      for(const result of results)if(result.status==='fulfilled')for(const q of result.value)currentQuestions.set(q.id,q);
+      loadingQuestions=false;
+      notices.hidden=results.every(result=>result.status==='fulfilled');
+      notices.textContent=notices.hidden?'':'部分新版题目暂时无法读取，相关条目使用原题快照。';
+      renderRecords();
+    });
     function renderEntry(entry) {
-      const {item,run,stage,dueNow,due,misses,skips,dismissed} = entry;
+      const {run,stage,dueNow,due,misses,skips,dismissed} = entry;
+      const item=updatedItem(entry);
       const info = [run.subject,item.name,misses?`答错 ${misses} 次`:'',skips?`跳过 ${skips} 次`:'',
         dismissed?'已移出':stage===4?'已完成复测':dueNow?'待复测':'下次 '+dateLabel(due)].filter(Boolean).join(' · ');
       const toggle=button(dismissed?'恢复到错题本':'移出错题本',()=>mutate(next=>setWrongDismissed(next,profile,[entry.key],!dismissed)));
-      return line(item.prompt,info,toggle,...(dismissed||stage===4?[]:[button('重做',()=>{
+      return line(item.prompt,info,toggle,...(dismissed||stage===4||loadingQuestions?[]:[button('重做',()=>{
         panel.replaceChildren();
         heading('重做错题',item.prompt);
         const figure=ui.svgImage?.(item.figure,'题目附图');
@@ -202,29 +233,36 @@ export function showStudyTool(view, ui, state) {
       const stamp=++gradeRequest, subject=picker.value;
       grade.disabled=generate.disabled=true;
       try {
-        const {graph}=await getGraph(subject);
+        const {graph}=await getGraph(subject,preferredEdition(activeStudyProfile(state),subject));
         if(stamp!==gradeRequest||!controls.isConnected) return;
         selectedGraph=graph;
         grade.replaceChildren();
-        const topics=graph.topics.filter(t=>graphSubject(t)===subject&&!t.external);
+        const topics=graph.topics.filter(t=>graphSubject(t)===subject&&!t.external&&inEdition(t,graph.edition));
         const levels=[...new Set(topics.map(t=>t.grade))].sort((a,b)=>a-b);
         for(const level of levels) {
           const option=el('option',gradeName(level,topics.find(t=>t.grade===level)));option.value=String(level);grade.add(option);
         }
-        grade.disabled=generate.disabled=!levels.length;notices.textContent='';
+        grade.disabled=generate.disabled=!levels.length;
+        notices.textContent=graph.edition?'按当前档案的 '+graph.edition.label+' 已映射范围安排章节。':'';
       }catch {if(stamp===gradeRequest)notices.textContent='学科数据暂时无法读取。';}
     }
     const generate=button('生成七天计划',()=>{
       if(!selectedGraph)return;
       const subject=picker.value, level=Number(grade.value);
-      const existing=units.filter(run=>run.subjectId===subject && (run.grade==null||run.grade===level));
-      const candidates=selectedGraph.topics.filter(t=>graphSubject(t)===subject && t.grade===level && E.isTestable(selectedGraph,t.id));
+      const existing=units.filter(run=>{
+        if(run.subjectId!==subject)return false;
+        if(!selectedGraph.edition)return run.grade==null||run.grade===level;
+        const topic=selectedGraph.byId[run.goal];
+        return topic?.catalog&&topic.grade===level;
+      }).map(run=>selectedGraph.edition?{...run,edition:selectedGraph.edition.id,grade:level,scopeMode:'topic'}:run);
+      const candidates=selectedGraph.topics.filter(t=>graphSubject(t)===subject && t.grade===level &&
+        inEdition(t,selectedGraph.edition) && E.isTestable(selectedGraph,t.id));
       const highValue=candidates.slice().sort((a,b)=>selectedGraph.dependents[b.id].length-selectedGraph.dependents[a.id].length);
       const selected=new Set(existing.map(run=>run.goal));
       const fill=highValue.filter(t=>!selected.has(t.id)).slice(0,Math.max(0,6-existing.length));
       const order=E.topoSort(selectedGraph,fill.map(t=>t.id));
       const generated=order.map(id=>({bank:'curriculum',subjectId:subject,goal:id,grade:level,subject:subjects[subject],
-        scopeMode:'topic',unit:selectedGraph.byId[id].name}));
+        scopeMode:'topic',edition:selectedGraph.edition?.id??'',unit:selectedGraph.byId[id].name}));
       showPlan([...existing,...generated]);
     },'primary');
     picker.addEventListener('change',changeSubject);
@@ -264,12 +302,28 @@ export function showStudyTool(view, ui, state) {
     const book=filterSelect('profile-textbook','教材版本',[['','未设置'],...textbooks.map(value=>[value,value])]);
     grade.select.required=true;
     fields.append(nickname,grade.field,book.field);
-    const help=el('p','教材版本用于记录孩子使用的课本。诊断章节按当前题库编排。','hint');
+    const help=el('p','通用教材版本用于档案备注。按学科设置教材后，诊断、图谱和索引会跟随该孩子的教材目录。','hint');
+    const editionDetails=el('details',undefined,'chapter-browser');
+    editionDetails.append(el('summary','按学科设置教材'));
+    const editionFields=el('div',undefined,'curriculum-controls');
+    editionDetails.append(editionFields);
+    let editions;
+    function fillEditions(row) {
+      editions={};
+      editionFields.replaceChildren();
+      for(const [subject,label] of Object.entries(subjects)) {
+        if(editionChoices(subject).length===1)continue;
+        editions[subject]=preferredEdition(row,subject);
+        editionFields.append(editionPicker({el,id:'profile-edition-'+subject,subject,labelText:label,
+          value:editions[subject],change:id=>{editions[subject]=id;}}));
+      }
+    }
+    fillEditions();
     const submit=el('button','添加孩子','primary');submit.type='submit';
     const cancel=button('取消编辑',()=>editProfile());
     cancel.hidden=true;
     const formActions=el('div',undefined,'actions');formActions.append(submit,cancel);
-    form.append(formTitle,fields,help,formActions);
+    form.append(formTitle,fields,help,editionDetails,formActions);
     let editingId;
     function editProfile(row) {
       editingId=row?.id;
@@ -277,6 +331,7 @@ export function showStudyTool(view, ui, state) {
       submit.textContent=row?'保存档案':'添加孩子';
       cancel.hidden=!row;
       name.value=row?.name??'';grade.select.value=row?.grade??'';book.select.value=row?.textbook??'';
+      fillEditions(row);
       name.focus();
     }
 
@@ -286,6 +341,11 @@ export function showStudyTool(view, ui, state) {
       card.append(el('h3',row.name));
       const info=[row.grade,row.textbook].filter(Boolean);
       if(info.length)card.append(el('p',info.join(' · '),'hint'));
+      const custom=Object.entries(subjects).map(([subject,label])=>{
+        const edition=editionLabel(preferredEdition(row,subject));
+        return edition?label+'：'+edition:'';
+      }).filter(Boolean);
+      if(custom.length)card.append(el('p',custom.join(' / '),'hint'));
       const count=state.runs.filter(run=>run.profile===row.id).length;
       card.append(el('p',(active?'当前档案 · ':'')+count+' 次诊断','hint'));
       const actions=el('div',undefined,'actions');
@@ -305,7 +365,7 @@ export function showStudyTool(view, ui, state) {
       event.preventDefault();
       const nickname=name.value.trim();
       if(!nickname){name.setCustomValidity('请输入昵称。');name.reportValidity();return;}
-      const fields={name:nickname,grade:grade.select.value,textbook:book.select.value};
+      const fields={name:nickname,grade:grade.select.value,textbook:book.select.value,editions};
       mutate(next=>{
         if(editingId) {
           const existing=next.profiles.find(row=>row.id===editingId);

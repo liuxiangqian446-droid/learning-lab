@@ -1,12 +1,12 @@
 {
   "files": {
     "topics": {
-      "rows": 4221,
-      "sha": "5cf71b3c843e57f7a6cdfea8a46fee4affc32aee"
+      "rows": 4234,
+      "sha": "44e73af4eae1aa87f360ec4302eb56e3ab487cc6"
     },
     "dependencies": {
-      "rows": 6681,
-      "sha": "2c0af4f098eb12a9e0c2295b72a0fcacae3b067d"
+      "rows": 6671,
+      "sha": "cdb9242b3f14ed9d7209f5674f7f9c040e07d328"
     },
     "cn-curriculum-standards": {
       "rows": 18,
@@ -17,12 +17,12 @@
       "sha": "dfc57257d161e27f5f1b7ed2dfda5cae3fae840d"
     },
     "questions/math": {
-      "rows": 3627,
-      "sha": "2aa6344497dd0ccf852c52ffd3b321caaeb1ac40"
+      "rows": 3700,
+      "sha": "bdf3b85b80537af8ec0323c4044ee179a3538332"
     },
     "questions/chinese": {
       "rows": 3308,
-      "sha": "bd14e56eea266c710b14e2a5f5c526f0499197b4"
+      "sha": "24ede606c698d026b50029abeccdea02b3d13b39"
     },
     "questions/english": {
       "rows": 3164,
@@ -30,7 +30,7 @@
     },
     "questions/physics": {
       "rows": 1076,
-      "sha": "5af04a9380ea23da817be2294ddfb263f44ab498"
+      "sha": "201ec60aaa8a4d9a655982749b9b567941c654e7"
     },
     "questions/chemistry": {
       "rows": 588,
@@ -38,7 +38,7 @@
     },
     "questions/biology": {
       "rows": 804,
-      "sha": "83efbbceca5eec3ffba1c6efe36163b8f30b5e58"
+      "sha": "504165ebff9685d1d3b10aef19320df5149dc272"
     },
     "questions/history": {
       "rows": 1016,
@@ -46,7 +46,7 @@
     },
     "questions/geography": {
       "rows": 712,
-      "sha": "066f39f45552b49f20975281a7cd4ebc21b87494"
+      "sha": "1e9f5854d79c54b575db22f6e0a087966b3c220d"
     },
     "questions/morality": {
       "rows": 1076,
@@ -54,7 +54,7 @@
     },
     "questions/science": {
       "rows": 1048,
-      "sha": "7949ca2402379f6619534b89fe1c3e0f80cca454"
+      "sha": "e438eb182b97d42984c69a9f91242eb00d94f2f3"
     },
     "questions/politics": {
       "rows": 612,
@@ -62,12 +62,90 @@
     }
   },
   "questionTypes": {
-    "numeric": 2931,
-    "choice": 14071,
+    "numeric": 2989,
+    "choice": 14086,
     "self": 6,
     "short": 23
   },
-  "figures": 605,
+  "figures": 912,
   "engine": "fed77aaa532cca9f4c932ca3649bb29d97e60368",
-  "englishVisuals": "91fca5d35e055235067e6d252b555f3efca712fd"
+  "englishVisuals": "91fca5d35e055235067e6d252b555f3efca712fd",
+  "upstreamCommit": "a4ad822c3894772bc02afe0c16b496d0c0d44408",
+  "editions": {
+    "hujiao-english": {
+      "rows": 46,
+      "sha": "7cd799d27c949d7e6b507087f7af2c22c50834c1",
+      "status": "draft"
+    },
+    "hukeji-physics-junior": {
+      "rows": 77,
+      "sha": "9b1ef5e2de006d82e371388ec93855af91298ae1",
+      "status": "draft"
+    },
+    "hujiao-english-junior": {
+      "rows": 113,
+      "sha": "94744a1c94742608d155947f8c49727aa378b538",
+      "status": "draft"
+    },
+    "hujiao-math-junior": {
+      "rows": 239,
+      "sha": "a55a9a29aa0496d76a4854cc6b29dc221ea379f1",
+      "status": "draft"
+    },
+    "hujiao-math": {
+      "rows": 195,
+      "sha": "ac0f1384b1745ef0509aa4d1d9c3565beafdb9a3",
+      "status": "draft"
+    },
+    "zhongtu-geography-junior": {
+      "rows": 50,
+      "sha": "07facf7c5d95531642d85efdb9e832207ac635a4",
+      "status": "draft"
+    },
+    "hujiao-chemistry-junior": {
+      "rows": 41,
+      "sha": "c3f419a7b113a9d30dc649b65107e4793a8950ea",
+      "status": "draft"
+    },
+    "hujiao-biology-junior": {
+      "rows": 54,
+      "sha": "4f34044743056046913373f4f685d27e45bd0a43",
+      "status": "draft"
+    },
+    "hujiao-math-senior": {
+      "rows": 242,
+      "sha": "1789a35c8f163568864d18ba1e0546b8ef8c5aca",
+      "status": "draft"
+    },
+    "hujiao-english-senior": {
+      "rows": 155,
+      "sha": "40bf662db55623c1a11cb8338d8757d0ee2c38d8",
+      "status": "draft"
+    },
+    "hukeji-chemistry-senior": {
+      "rows": 55,
+      "sha": "7252abdb49bcd44514e7ad77d6334e5df77e72b2",
+      "status": "draft"
+    },
+    "zhongtu-geography-senior": {
+      "rows": 93,
+      "sha": "c4ee90c5ddf03fc5f38238c60864b3d5d2a0b33b",
+      "status": "draft"
+    },
+    "hukeji-biology-senior": {
+      "rows": 122,
+      "sha": "4dcf2b43e5f9dce72a368631e5ad07ae2855e0ad",
+      "status": "draft"
+    },
+    "hukeji-physics-senior": {
+      "rows": 155,
+      "sha": "12fc36252f59a963316b371a34346e720830320b",
+      "status": "draft"
+    }
+  },
+  "engineChanges": [
+    "支持九年级册级综合与实践",
+    "支持初中英语旧版课时归类",
+    "按教材落点生成诊断章节统计"
+  ]
 }

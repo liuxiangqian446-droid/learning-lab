@@ -1,4 +1,5 @@
-import './upstream/engine.js';
+import './upstream/engine.js?v=2';
+import { getEdition, projectTopic, inEdition } from './catalog-editions.mjs?v=1';
 
 export const E=globalThis.DiagEngine;
 export const subjects = {
@@ -9,23 +10,30 @@ export const stageModes = { topic:'单知识点',chapter:'整章',volume:'整册
 export const gradeNames = ['','一年级','二年级','三年级','四年级','五年级','六年级','七年级','八年级','九年级'];
 export const graphSubject = topic => topic.subject || 'math';
 export const normalizeChapter = topic => {
+  if(topic.catalog)return topic.catalog.volume+' '+topic.catalog.unit;
   const parts=E.parseChapter(topic.chapter ?? '');
   return [parts.volume,parts.chapterNo,parts.chapterName].filter(Boolean).join(' ') || topic.chapter || '未分章';
 };
-export const volumeOf = topic => E.parseChapter(topic.chapter ?? '').volume || (topic.semester ?? '全');
-export const gradeName = (grade,topic) => gradeNames[grade] ?? volumeOf(topic);
+export const volumeOf = topic => topic.catalog?.volume || E.parseChapter(topic.chapter ?? '').volume || (topic.semester ?? '全');
+export const gradeName = (grade,topic) => topic.catalog?.year ?? gradeNames[grade] ?? volumeOf(topic);
 export const asText = value => Array.isArray(value) ? value.map(asText).join('、') :
   value && typeof value==='object' ? JSON.stringify(value) : String(value ?? '');
 
 const requests=new Map();
 async function read(name) {
-  if(!requests.has(name)) requests.set(name,fetch(new URL('./source-data/'+name+'.json',import.meta.url))
+  if(!requests.has(name)) requests.set(name,fetch(new URL('./source-data/'+name+'.json?v=a4ad822',import.meta.url))
     .then(response=>{if(!response.ok)throw Error('无法读取 '+name);return response.json();})
     .catch(error=>{requests.delete(name);throw error;}));
   return requests.get(name);
 }
 const index = new Map();
 const graphs = new Map();
+const termOrder = {上:0,全:1,下:2};
+function bookOrder(topic) {
+  const title=topic.catalog?.volume;
+  const number=title?.match(/^(?:选择性)?必修第([一二三四])册$/)?.[1];
+  return number ? '一二三四'.indexOf(number)+(title.startsWith('选择性')?4:0) : 0;
+}
 
 export async function getIndex() {
   if (!index.has('all')) index.set('all',Promise.all([read('topics'),read('dependencies'),read('cn-curriculum-standards'),read('id-aliases')])
@@ -35,15 +43,21 @@ export async function getIndex() {
     })).catch(e=>{index.delete('all');throw e;}));
   return index.get('all');
 }
-export function getGraph(subject) {
+export async function getGraph(subject, editionId='') {
   const included=subject==='politics'?[subject,'morality']:[subject];
   if(!graphs.has(subject)) graphs.set(subject,Promise.all([getIndex(),...included.map(key=>read('questions/'+key))])
     .then(([db,...banks])=>{
       const topics=db.topics.filter(row=>included.includes(graphSubject(row)));
       return {db,graph:E.buildGraph(topics,db.dependencies,banks.flat())};
     }).catch(e=>{graphs.delete(subject);throw e;}));
-  return graphs.get(subject);
+  const [base,edition]=await Promise.all([graphs.get(subject),getEdition(subject,editionId)]);
+  if(!edition)return {...base,edition};
+  const topics=base.graph.topics.map(topic=>projectTopic(topic,edition)).sort((a,b)=>
+    a.grade-b.grade || (termOrder[a.semester]??3)-(termOrder[b.semester]??3) || bookOrder(a)-bookOrder(b));
+  const byId=Object.fromEntries(topics.map(topic=>[topic.id,topic]));
+  return {db:base.db,graph:{...base.graph,topics,byId,edition},edition};
 }
+export const getQuestionBank = subject => read('questions/'+subject);
 export function sameScope(t,goal,mode) {
   if(mode==='topic') return t.id===goal.id;
   if(t.grade!==goal.grade) return false;
@@ -54,9 +68,9 @@ export function sameScope(t,goal,mode) {
 export function selectTargets(graph,goalId,mode,progress) {
   const goal=graph.byId[goalId];
   if(!goal) return [];
-  return graph.topics.filter(row=>sameScope(row,goal,mode) && E.isTestable(graph,row.id) &&
+  return graph.topics.filter(row=>inEdition(row,graph.edition) && sameScope(row,goal,mode) && E.isTestable(graph,row.id) &&
     graphSubject(row)===graphSubject(goal) &&
-    (mode==='topic' || progress!=='上' || goal.grade>=10 || row.semester!=='下')).map(row=>row.id);
+    (mode==='topic' || progress!=='上' || !graph.edition&&goal.grade>=10 || row.semester!=='下')).map(row=>row.id);
 }
 
 export function startSession(graph,targets,options) {

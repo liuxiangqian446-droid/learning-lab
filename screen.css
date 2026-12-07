@@ -185,6 +185,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--blue); }
 
 .index-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) minmax(0,2fr); gap: 10px; margin-block: 14px 2px; }
 .index-filters label { display: block; font-weight: 650; margin-bottom: 4px; }
+.edition-control { min-width: 0; max-width: 340px; }
+.edition-control label { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 650; }
+.finder-controls > .edition-control { grid-column: 1 / -1; }
+.wrong-print-sheet .question-figure { margin: 6px 0; }
 .index-results { margin-top: 12px; }
 .index-results li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .index-results .actions > button { white-space: nowrap; }
