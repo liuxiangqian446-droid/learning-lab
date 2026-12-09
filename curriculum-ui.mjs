@@ -1,18 +1,44 @@
 import { E, subjects, stageModes, gradeName, graphSubject, normalizeChapter, volumeOf, asText,
-  getIndex, getGraph, selectTargets, startSession, assessValue, applyResult, summarizeAsReport } from './curriculum-model.mjs?v=2';
+  getIndex, getGraph, selectTargets, startSession, assessValue, applyResult, summarizeAsReport } from './curriculum-model.mjs?v=3';
 import { readStudy, updateStudy, draftKey, activeStudyProfile, setStudyEdition } from './study-store.mjs?v=7';
-import { getEdition, preferredEdition, projectTopic, inEdition, topicStage, editionPicker } from './catalog-editions.mjs?v=1';
-import { mountTopicIndex } from './topic-index.mjs?v=2';
-import { mountGraphExplorer } from './graph-explorer.mjs?v=10';
+import { getEdition, preferredEdition, projectTopic, inEdition, topicStage, editionPicker } from './catalog-editions.mjs?v=2';
+import { mountTopicIndex } from './topic-index.mjs?v=3';
+import { mountGraphExplorer } from './graph-explorer.mjs?v=11';
 import { createLearningRoute } from './home-learning-route.mjs';
 
-export function svgImage(markup, label) {
-  if(typeof markup!=='string' || !/^\s*<svg\b/i.test(markup)) return null;
+export function figureImage(figure, label) {
+  if(typeof figure!=='string')return null;
+  const svg=/^\s*<svg\b/i.test(figure);
+  const raster=/^\/assets\/fig\/[A-Za-z0-9_-]+\.webp$/.test(figure);
+  if(!svg&&!raster)return null;
   const image=document.createElement('img');
-  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup);
   image.alt=label;
   image.className='question-figure';
+  if(svg){
+    image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(figure);
+  }else{
+    const source='https://math.pansgo.com'+figure;
+    image.referrerPolicy='no-referrer';
+    image.addEventListener('error',()=>{
+      const link=document.createElement('a');
+      link.href=source;link.textContent='打开原站'+label;
+      link.target='_blank';link.rel='noopener noreferrer';
+      image.replaceWith(link);
+    },{once:true});
+    image.src=source;
+  }
   return image;
+}
+
+export async function printWithFigures(container, control) {
+  control.disabled=true;
+  try {
+    const images=container.querySelectorAll('img.question-figure');
+    await Promise.allSettled(Array.from(images,image=>image.decode()));
+    if(container.isConnected)window.print();
+  } finally {
+    control.disabled=false;
+  }
 }
 
 function drawGraph(nodes, edges, onSelect) {
@@ -472,7 +498,7 @@ export function createCurriculumUI(ui) {
     records.push({
       id:item.topicId,index:item.attempt,questionId:question.id,name:nodeName(item.topicId),prompt:question.prompt,
       answer:asText(question.answer),choices:question.choices,figure:question.figure,hideChoiceText:question.hideChoiceText,questionType:question.type,
-      questionSpec:{type:question.type,answer:question.answer,unordered:question.unordered,percent:question.percent,
+      questionSpec:{type:question.type,answer:question.answer,accept:question.accept,unordered:question.unordered,percent:question.percent,
         choices:question.choices},explanation:question.explanation,value,
       correct:verdict==='skip'?null:verdict==='correct',
     });
@@ -577,10 +603,10 @@ export function createCurriculumUI(ui) {
     corrections.append(el('summary','答题记录与更正'));
     for(const [index,item] of records.entries()){
       const entry=el('li',item.prompt);
-      const figure=svgImage(item.figure,'题目附图');
+      const figure=figureImage(item.figure,'题目附图');
       if(figure)entry.append(figure);
       for(const option of item.choices??[]){
-        const visual=svgImage(option.figure,'选项 '+option.key+' 附图');
+        const visual=figureImage(option.figure,'选项 '+option.key+' 附图');
         if(visual)entry.append(el('span',option.key),visual);
       }
       entry.append(el('span','作答 '+asText(item.value??'跳过')+' · 参考 '+asText(item.answer)),
@@ -593,8 +619,9 @@ export function createCurriculumUI(ui) {
     }
     corrections.append(list);panel.append(corrections);
     const controls=el('div',undefined,'actions');
+    const print=button('打印报告',()=>printWithFigures(panel,print));
     controls.append(button('重新诊断',()=>{clearRun();renderStart();},'primary'),
-      button('导出 JSON',()=>download(payload,'课堂诊断报告.json')),button('打印报告',()=>window.print()));
+      button('导出 JSON',()=>download(payload,'课堂诊断报告.json')),print);
     overview.append(controls);
   }
   function renderQuestion(item) {
@@ -603,7 +630,7 @@ export function createCurriculumUI(ui) {
     titled(nodeName(item.topicId),(session.targets.includes(item.topicId)?'目标知识点':'先修知识点')+
       ' · 本点第 '+item.attempt+' 题 · 掌握确认 '+count+' 题 · 已处理 '+records.length+' / '+config.limit);
     panel.append(el('p',question.prompt,'question-prompt'));
-    const figure=svgImage(question.figure,'题目附图');
+    const figure=figureImage(question.figure,'题目附图');
     if(figure)panel.append(figure);
     function advance(verdict,value) {
       record(item,verdict,value);
@@ -626,7 +653,7 @@ export function createCurriculumUI(ui) {
       for(const option of question.choices) {
         const radio=el('input');radio.type='radio';radio.name='opt';radio.value=option.key;
         const label=el('label',undefined,'choice');
-        const visual=svgImage(option.figure,'选项 '+option.key+' 附图');
+        const visual=figureImage(option.figure,'选项 '+option.key+' 附图');
         label.append(radio,el('span',option.key+' '+asText(question.hideChoiceText&&visual?'':option.text)));
         if(visual)label.append(visual);
         choices.append(label);

@@ -1,5 +1,5 @@
 import './upstream/engine.js?v=2';
-import { getEdition, projectTopic, inEdition } from './catalog-editions.mjs?v=1';
+import { getEdition, projectTopic, inEdition } from './catalog-editions.mjs?v=2';
 
 export const E=globalThis.DiagEngine;
 export const subjects = {
@@ -21,7 +21,7 @@ export const asText = value => Array.isArray(value) ? value.map(asText).join('�
 
 const requests=new Map();
 async function read(name) {
-  if(!requests.has(name)) requests.set(name,fetch(new URL('./source-data/'+name+'.json?v=a4ad822',import.meta.url))
+  if(!requests.has(name)) requests.set(name,fetch(new URL('./source-data/'+name+'.json?v=c7f1e2f',import.meta.url))
     .then(response=>{if(!response.ok)throw Error('无法读取 '+name);return response.json();})
     .catch(error=>{requests.delete(name);throw error;}));
   return requests.get(name);

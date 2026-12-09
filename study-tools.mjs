@@ -1,8 +1,8 @@
 import { renderVocabulary } from './vocabulary-ui.mjs?v=4';
 import { renderEnglishPractice } from './english-practice.mjs?v=3';
 import { wrongEntries, reviewWrong, setWrongDismissed, updateStudy, mergeStudy, guest, removeStudyProfile, activeStudyProfile } from './study-store.mjs?v=7';
-import { E, subjects, getGraph, getQuestionBank, graphSubject, gradeName, asText } from './curriculum-model.mjs?v=2';
-import { preferredEdition, editionChoices, editionLabel, editionPicker, inEdition } from './catalog-editions.mjs?v=1';
+import { E, subjects, getGraph, getQuestionBank, graphSubject, gradeName, asText } from './curriculum-model.mjs?v=3';
+import { preferredEdition, editionChoices, editionLabel, editionPicker, inEdition } from './catalog-editions.mjs?v=2';
 
 const childGrades=['一年级','二年级','三年级','四年级','五年级','六年级','七年级','八年级','九年级','高一','高二','高三'];
 const textbooks=['人教版','统编版','教科版','北师大版','苏教版','沪教版','外研版','译林版','其他'];
@@ -99,7 +99,7 @@ export function showStudyTool(view, ui, state) {
       if(!q)return item;
       return {...item,prompt:q.prompt,answer:asText(q.answer),choices:q.choices,figure:q.figure,
         hideChoiceText:q.hideChoiceText,explanation:q.explanation,
-        questionSpec:{type:q.type,answer:q.answer,unordered:q.unordered,percent:q.percent,choices:q.choices}};
+        questionSpec:{type:q.type,answer:q.answer,accept:q.accept,unordered:q.unordered,percent:q.percent,choices:q.choices}};
     }
     const page=el('section',undefined,'wrong-print-sheet');
     const print=button('打印练习页',()=>{
@@ -110,10 +110,10 @@ export function showStudyTool(view, ui, state) {
         const item=updatedItem(entry);
         const question=el('li');
         question.append(el('p',run.subject+' · '+item.name,'hint'),el('p',item.prompt));
-        const figure=ui.svgImage?.(item.figure,'题目附图');
+        const figure=ui.figureImage(item.figure,'题目附图');
         if(figure)question.append(figure);
         for(const choice of item.choices??[]) {
-          const image=ui.svgImage?.(choice.figure,'选项 '+choice.key+' 附图');
+          const image=ui.figureImage(choice.figure,'选项 '+choice.key+' 附图');
           question.append(el('p',choice.key+'．'+(image&&item.hideChoiceText?'':choice.text)));
           if(image)question.append(image);
         }
@@ -126,7 +126,7 @@ export function showStudyTool(view, ui, state) {
       }
       page.append(questions);
       panel.append(page);
-      window.print();
+      return ui.printWithFigures(page,print);
     });
     const withAnswers=el('input');withAnswers.type='checkbox';
     const answerOption=el('label');answerOption.append(withAnswers,document.createTextNode(' 打印时附答案和解析'));
@@ -173,7 +173,7 @@ export function showStudyTool(view, ui, state) {
       return line(item.prompt,info,toggle,...(dismissed||stage===4||loadingQuestions?[]:[button('重做',()=>{
         panel.replaceChildren();
         heading('重做错题',item.prompt);
-        const figure=ui.svgImage?.(item.figure,'题目附图');
+        const figure=ui.figureImage(item.figure,'题目附图');
         if(figure)panel.append(figure);
         function conclude(correct) {
           let saved = true;

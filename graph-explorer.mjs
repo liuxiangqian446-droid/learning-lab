@@ -1,5 +1,5 @@
-import { subjects, gradeName, graphSubject, normalizeChapter, volumeOf, asText } from './curriculum-model.mjs?v=2';
-import { inEdition, topicStage } from './catalog-editions.mjs?v=1';
+import { subjects, gradeName, graphSubject, normalizeChapter, volumeOf, asText } from './curriculum-model.mjs?v=3';
+import { inEdition, topicStage } from './catalog-editions.mjs?v=2';
 
 const stageLabels={all:'全部',primary:'小学',junior:'初中',senior:'高中'};
 const topicTypes={conceptual:'概念知识',procedural:'程序性技能',factual:'事实知识',metacognitive:'元认知知识'};

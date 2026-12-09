@@ -2,10 +2,10 @@ import { catalog } from './catalog.mjs';
 import { classroom } from './classroom.mjs';
 import { createAssessment, status, studyOrder } from './assessment.mjs';
 import { guest, readStudy, updateStudy } from './study-store.mjs?v=7';
-import { showStudyTool } from './study-tools.mjs?v=17';
+import { showStudyTool } from './study-tools.mjs?v=18';
 import { practiceScope, scopeLabels } from './practice-scope.mjs';
-import { createCurriculumUI, svgImage } from './curriculum-ui.mjs?v=17';
-import { assessValue } from './curriculum-model.mjs?v=2';
+import { createCurriculumUI, figureImage, printWithFigures } from './curriculum-ui.mjs?v=18';
+import { assessValue } from './curriculum-model.mjs?v=3';
 
 const rail = document.querySelector('#subject-buttons');
 const path = document.querySelector('#knowledge-path');
@@ -267,7 +267,7 @@ function answerForm(item, advance, allowSkip = false) {
       radio.name = 'choice';
       radio.value = choice.key;
       const option = el('label', undefined, 'choice');
-      const image=svgImage(choice.figure,'选项 '+choice.key+' 的附图');
+      const image=figureImage(choice.figure,'选项 '+choice.key+' 的附图');
       option.append(radio,el('span',choice.key+'  '+(image&&item.hideChoiceText?'':choice.text??'')));
       if(image)option.append(image);
       options.append(option);
@@ -545,7 +545,7 @@ function render(focus = false) {
       try {
         const state=readStudy();
         showStudyTool(view,{el,button,panel,refresh:()=>render(true),profile:state.active,retest,preview,
-          answerForm,answerText,download,switchView,englishDay,makeId,confirmAction,assessValue,svgImage,
+          answerForm,answerText,download,switchView,englishDay,makeId,confirmAction,assessValue,figureImage,printWithFigures,svgImage:figureImage,
           startProfile:id=>{updateStudy(next=>{next.active=id;});assessment=null;englishDay=undefined;render(true);},
           chooseEnglish:day=>{englishDay=day;window.scrollTo(0,0);render(true);}},state);
       } catch { panel.append(el('h2',views[view]),el('p','无法读取浏览器本机记录。请检查存储权限或备份文件。','error')); }

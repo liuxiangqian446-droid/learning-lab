@@ -1,4 +1,4 @@
-import { subjects, graphSubject, gradeName, normalizeChapter } from './curriculum-model.mjs?v=2';
+import { subjects, graphSubject, gradeName, normalizeChapter } from './curriculum-model.mjs?v=3';
 
 const pageSize=24;
 
