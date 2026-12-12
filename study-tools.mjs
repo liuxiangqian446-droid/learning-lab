@@ -1,7 +1,7 @@
 import { renderVocabulary } from './vocabulary-ui.mjs?v=4';
 import { renderEnglishPractice } from './english-practice.mjs?v=3';
-import { wrongEntries, reviewWrong, setWrongDismissed, updateStudy, mergeStudy, guest, removeStudyProfile, activeStudyProfile } from './study-store.mjs?v=7';
-import { E, subjects, getGraph, getQuestionBank, graphSubject, gradeName, asText } from './curriculum-model.mjs?v=3';
+import { wrongEntries, reviewWrong, setWrongDismissed, updateStudy, mergeStudy, guest, removeStudyProfile, activeStudyProfile } from './study-store.mjs?v=8';
+import { E, subjects, getGraph, getQuestionBank, graphSubject, gradeName, asText, questionRevision } from './curriculum-model.mjs?v=4';
 import { preferredEdition, editionChoices, editionLabel, editionPicker, inEdition } from './catalog-editions.mjs?v=2';
 
 const childGrades=['一年级','二年级','三年级','四年级','五年级','六年级','七年级','八年级','九年级','高一','高二','高三'];
@@ -96,7 +96,7 @@ export function showStudyTool(view, ui, state) {
     function updatedItem(entry) {
       const {item,run}=entry;
       const q=run.bank==='curriculum'&&currentQuestions.get(item.questionId);
-      if(!q)return item;
+      if(!q||item.revision!==questionRevision(q.id))return item;
       return {...item,prompt:q.prompt,answer:asText(q.answer),choices:q.choices,figure:q.figure,
         hideChoiceText:q.hideChoiceText,explanation:q.explanation,
         questionSpec:{type:q.type,answer:q.answer,accept:q.accept,unordered:q.unordered,percent:q.percent,choices:q.choices}};
@@ -231,6 +231,7 @@ export function showStudyTool(view, ui, state) {
     let selectedGraph, gradeRequest=0;
     async function changeSubject() {
       const stamp=++gradeRequest, subject=picker.value;
+      gradeLabel.textContent=subject==='ai_literacy'?'计划学段':'计划年级';
       grade.disabled=generate.disabled=true;
       try {
         const {graph}=await getGraph(subject,preferredEdition(activeStudyProfile(state),subject));

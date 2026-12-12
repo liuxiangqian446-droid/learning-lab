@@ -1,4 +1,4 @@
-import { subjects, graphSubject, gradeName, normalizeChapter } from './curriculum-model.mjs?v=3';
+import { subjects, graphSubject, gradeName, normalizeChapter } from './curriculum-model.mjs?v=4';
 
 const pageSize=24;
 
@@ -25,7 +25,8 @@ export function mountTopicIndex({panel,topics,el,button,filters,editionControl,c
   search.type='search';search.autocomplete='off';search.placeholder='例如：配方法、密度';search.value=filters.query;
   options(subject,[['','全部学科'],...Object.entries(subjects)],filters.subject);
   const controls=el('div',undefined,'index-filters');
-  controls.append(field('index-subject','学科',subject),field('index-grade','年级',grade),field('index-search','搜索知识点',search));
+  const ai=filters.subject==='ai_literacy';
+  controls.append(field('index-subject','学科',subject),field('index-grade',ai?'学段':'年级或学段',grade),field('index-search','搜索知识点',search));
   if(editionControl)card.append(editionControl);
   const count=el('p',undefined,'hint');count.setAttribute('role','status');
   card.append(controls,count);
@@ -41,6 +42,7 @@ export function mountTopicIndex({panel,topics,el,button,filters,editionControl,c
   panel.append(card,results);
 
   function topicGrade(topic) {
+    if(topic.subject==='ai_literacy')return 'ai-'+topic.grade;
     return !topic.catalog&&topic.grade>=10?'senior':String(topic.grade);
   }
   function subjectTopics() {
@@ -53,13 +55,15 @@ export function mountTopicIndex({panel,topics,el,button,filters,editionControl,c
       grouped.set(key,key==='senior'?'高中':gradeName(topic.grade,topic));
     }
     if(!grouped.has(filters.grade))filters.grade='';
-    const grades=[...grouped].sort(([a],[b])=>Number(a==='senior'?10:a)-Number(b==='senior'?10:b));
-    options(grade,[['','全部年级'],...grades],filters.grade);
+    const order=key=>key.startsWith('ai-')?20+Number(key.slice(3)):key==='senior'?10:Number(key);
+    const grades=[...grouped].sort(([a],[b])=>order(a)-order(b));
+    if(!filters.subject)for(const pair of grades)if(pair[0].startsWith('ai-'))pair[1]+='（人工智能素养）';
+    options(grade,[['',ai?'全部学段':'全部年级与学段'],...grades],filters.grade);
   }
   function renderResults() {
     const term=filters.query.trim().toLowerCase();
     const matches=subjectTopics().filter(topic=>(!filters.grade||topicGrade(topic)===filters.grade)&&
-      (!term||[topic.name,topic.id,topic.chapter].some(text=>String(text??'').toLowerCase().includes(term))));
+      (!term||[topic.name,topic.id,topic.chapter,topic.domain].some(text=>String(text??'').toLowerCase().includes(term))));
     const pages=Math.max(1,Math.ceil(matches.length/pageSize));
     filters.page=Math.min(Math.max(1,filters.page),pages);
     count.textContent='共 '+matches.length.toLocaleString()+' 个知识点';

@@ -120,6 +120,7 @@ export function removeStudyProfile(id) {
 }
 
 export function questionKey(run, item) {
+  if(item.questionId&&item.revision)return item.questionId+'@'+item.revision;
   return item.questionId || JSON.stringify([run.bank,run.subjectId,item.id,item.index,item.prompt]);
 }
 

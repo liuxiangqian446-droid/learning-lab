@@ -1,9 +1,9 @@
-import { E, subjects, stageModes, gradeName, graphSubject, normalizeChapter, volumeOf, asText,
-  getIndex, getGraph, selectTargets, startSession, assessValue, applyResult, summarizeAsReport } from './curriculum-model.mjs?v=3';
-import { readStudy, updateStudy, draftKey, activeStudyProfile, setStudyEdition } from './study-store.mjs?v=7';
+import { E, subjects, stageModes, aiModes, questionRevision, gradeName, graphSubject, normalizeChapter, volumeOf, asText,
+  getIndex, getGraph, selectTargets, startSession, assessValue, applyResult, summarizeAsReport } from './curriculum-model.mjs?v=4';
+import { readStudy, updateStudy, draftKey, activeStudyProfile, setStudyEdition } from './study-store.mjs?v=8';
 import { getEdition, preferredEdition, projectTopic, inEdition, topicStage, editionPicker } from './catalog-editions.mjs?v=2';
-import { mountTopicIndex } from './topic-index.mjs?v=3';
-import { mountGraphExplorer } from './graph-explorer.mjs?v=11';
+import { mountTopicIndex } from './topic-index.mjs?v=4';
+import { mountGraphExplorer } from './graph-explorer.mjs?v=12';
 import { createLearningRoute } from './home-learning-route.mjs';
 
 export function figureImage(figure, label) {
@@ -140,7 +140,7 @@ export function createCurriculumUI(ui) {
       }else{
         localStorage.setItem(draftKey(profile),JSON.stringify({
           version:1,config:{...config},profile,runId,seed,avoid,targets:session.targets,
-          records:records.map(({questionId,value,correct})=>({questionId,value,correct})),
+          records:records.map(({questionId,revision,value,correct})=>({questionId,revision,value,correct})),
         }));
       }
     } catch { /* 本轮可以继续，诊断报告仍可手动导出。 */ }
@@ -157,7 +157,7 @@ export function createCurriculumUI(ui) {
       session=startSession(graph,draft.targets,options());
       for (const entry of draft.records) {
         const item=E.nextItem(graph,session);
-        if(!item||item.question.id!==entry.questionId)break;
+        if(!item||item.question.id!==entry.questionId||entry.revision!==questionRevision(entry.questionId))break;
         record(item,entry.correct===null?'skip':entry.correct?'correct':'wrong',entry.value);
       }
       if(records.length!==draft.records.length) {
@@ -295,7 +295,9 @@ export function createCurriculumUI(ui) {
       card.append(el('strong',gradeName(grade,topics[0])),el('span',topics.length+' 个知识点'));
       cards.append(card);
     }
-    grades.append(el('h3',subjects[config.subject]+'年级与模块'),cards);
+    grades.append(el('h3',subjects[config.subject]+(config.subject==='ai_literacy'?' · 选择学段':'年级与模块')),cards);
+    if(config.subject==='science')grades.append(el('p','初中科学采用浙教版，九年级下册按 2013 审定旧版补充。','hint'));
+    if(config.subject==='ai_literacy')grades.append(el('p','按价值观、知识、技能和思维四个维度练习。题目由 AI 生成，尚未经教师审核。','hint'));
     catalog.append(grades);
     panel.append(catalog);
     homeRoute=createLearningRoute({el,button,switchView});
@@ -308,8 +310,14 @@ export function createCurriculumUI(ui) {
       editionControl:editionPicker({el,id:'graph-edition',subject:config.subject,value:config.edition,
         change:value=>changeEdition(config.subject,value,()=>ui.refresh())}),
       onSelect:setGoal,
+      openRelated:topic=>{
+        linkTopic(topic.id);
+        editionOverride='';
+        searchText='';searchStage='all';
+        render('graph');
+      },
       diagnose:topic=>{
-        if(graph.edition&&!topic.catalog)editionOverride='';
+        if(!graph.edition||!topic.catalog)editionOverride='';
         Object.assign(config,{subject:graphSubject(topic),goal:topic.id,grade:topic.grade,
           volume:volumeOf(topic),chapter:normalizeChapter(topic),mode:'topic'});
         clearRun();switchView('diagnose');
@@ -341,7 +349,8 @@ export function createCurriculumUI(ui) {
   }
   function topicFinder(all) {
     const finder=el('section',undefined,'learning-card diagnostic-finder');
-    titled('选择诊断目标','搜索一个知识点，或在下方按课本和章节选择。',finder);
+    const ai=config.subject==='ai_literacy';
+    titled('选择诊断目标',ai?'选择学段和素养维度，或搜索知识点。题目由 AI 生成，尚未经教师审核。':'搜索一个知识点，或在下方按课本和章节选择。',finder);
     const controls=el('div',undefined,'finder-controls');
     const stages=el('div',undefined,'actions');
     stages.setAttribute('role','group');stages.setAttribute('aria-label','学段');
@@ -366,7 +375,7 @@ export function createCurriculumUI(ui) {
     const browser=el('details',undefined,'chapter-browser');browser.open=browserOpen;
     browser.addEventListener('toggle',()=>{if(browser.isConnected)browserOpen=browser.open;});
     const books=el('div',undefined,'chapter-books');
-    browser.append(el('summary','按册、章浏览'),books);
+    browser.append(el('summary',ai?'按学段和维度浏览':'按册、章浏览'),books);
 
     function topicButton(topic) {
       const control=button(topic.name,()=>{
@@ -381,7 +390,7 @@ export function createCurriculumUI(ui) {
       for(const [grade,gradeTopics] of [...groupBy(visible,row=>row.grade)].sort(([a],[b])=>a-b)) {
         for(const [volume,rows] of groupBy(gradeTopics,volumeOf)) {
           const book=el('details',undefined,'chapter-book');
-          const caption=grade<=9?gradeName(grade,rows[0])+' · '+volume:volume;
+          const caption=grade<=9&&!ai&&!volume.includes('年级')?gradeName(grade,rows[0])+' · '+volume:volume;
           book.append(el('summary',caption+' · '+rows.length+' 个知识点'));
           book.addEventListener('toggle',()=>{
             if(!book.open||book.children.length>1)return;
@@ -427,21 +436,25 @@ export function createCurriculumUI(ui) {
       return;
     }
     const card=el('section',undefined,'learning-card diagnostic-scope');
-    titled('按范围筛查','整册和整年级按范围出题，单点和整章可沿先修知识追查。',card);
+    const ai=config.subject==='ai_literacy';
+    const modes=ai?aiModes:stageModes;
+    if(!Object.hasOwn(modes,config.mode))config.mode='grade';
+    titled('按范围筛查',ai?'单知识点和按维度诊断可回溯先修知识，整学段筛查覆盖 12 个知识点。':'整册和整年级按范围出题，单点和整章可沿先修知识追查。',card);
+    if(config.subject==='science'&&config.grade===9)card.append(el('p','九年级下册采用 2013 审定旧版，仅收录与前五册不重复的内容。','hint'));
     const scope=el('div',undefined,'actions');
     scope.setAttribute('role','group');scope.setAttribute('aria-label','诊断方式');
-    for(const [key,label] of Object.entries(stageModes)) {
+    for(const [key,label] of Object.entries(modes)) {
       const control=button(label,()=>changeControl('scope-'+key,()=>{config.mode=key;}),'filter-pill');
       control.id='scope-'+key;control.setAttribute('aria-pressed',String(config.mode===key));scope.append(control);
     }
     card.append(scope);
     const strip=el('div',undefined,'curriculum-controls');
     const drop=(wrapper,id,label,choices,value,change)=>wrapper.append(dropdown(id,label,choices,value,v=>changeControl(id,()=>change(v))));
-    drop(strip,'full-grade','年级或模块',grades.map(v=>[v,gradeName(v,all.find(t=>t.grade===v))]),config.grade,
+    drop(strip,'full-grade',ai?'学段':'年级或模块',grades.map(v=>[v,gradeName(v,all.find(t=>t.grade===v))]),config.grade,
       v=>Object.assign(config,{grade:Number(v),volume:'',chapter:'',goal:''}));
-    if(config.mode!=='grade')drop(strip,'full-volume','册次',volumes.map(v=>[v,v]),config.volume,
+    if(!ai&&config.mode!=='grade')drop(strip,'full-volume','册次',volumes.map(v=>[v,v]),config.volume,
       volume=>Object.assign(config,{volume,chapter:'',goal:''}));
-    if(config.mode==='topic'||config.mode==='chapter')drop(strip,'full-chapter','章或单元',chapters.map(v=>[v,v]),config.chapter,
+    if(config.mode==='topic'||config.mode==='chapter')drop(strip,'full-chapter',ai?'素养维度':'章或单元',chapters.map(v=>[v,ai?v.slice(config.volume.length+1):v]),config.chapter,
       chapter=>Object.assign(config,{chapter,goal:''}));
     if(config.mode==='topic')drop(strip,'full-goal','目标知识点',inChapter.map(t=>[t.id,t.name]),config.goal,v=>{config.goal=v;});
     card.append(strip);
@@ -449,7 +462,7 @@ export function createCurriculumUI(ui) {
     settings.append(el('summary','高级设置'));
     settings.addEventListener('toggle',()=>{if(settings.isConnected)settingsOpen=settings.open;});
     const options=el('div',undefined,'curriculum-controls');
-    drop(options,'full-progress','学习进度',[['上','只测上册或全一册'],['全','已学完整范围']],config.progress,v=>{config.progress=v;});
+    if(!ai)drop(options,'full-progress','学习进度',[['上','只测上册或全一册'],['全','已学完整范围']],config.progress,v=>{config.progress=v;});
     drop(options,'full-confirm','确认题数',[2,3,5].map(v=>[v,v+' 道']),config.confirm,v=>{config.confirm=Number(v);});
     const capWrap=el('div'),label=el('label','题量上限'),cap=el('input');
     label.htmlFor='full-limit';cap.id='full-limit';cap.type='number';cap.min='2';cap.max='150';cap.value=String(config.limit);
@@ -496,7 +509,7 @@ export function createCurriculumUI(ui) {
     const question=item.question;
     session=applyResult(graph,session,item,verdict,value);
     records.push({
-      id:item.topicId,index:item.attempt,questionId:question.id,name:nodeName(item.topicId),prompt:question.prompt,
+      id:item.topicId,index:item.attempt,questionId:question.id,revision:questionRevision(question.id),name:nodeName(item.topicId),prompt:question.prompt,
       answer:asText(question.answer),choices:question.choices,figure:question.figure,hideChoiceText:question.hideChoiceText,questionType:question.type,
       questionSpec:{type:question.type,answer:question.answer,accept:question.accept,unordered:question.unordered,percent:question.percent,
         choices:question.choices},explanation:question.explanation,value,
@@ -522,9 +535,15 @@ export function createCurriculumUI(ui) {
     renderRun();
   }
   function resultPayload(report) {
+    const goal=graph.byId[config.goal];
+    const ai=config.subject==='ai_literacy';
+    const modes=ai?aiModes:stageModes;
+    let unit=modes[config.mode]+' · '+goal.name;
+    if(ai)unit=goal.chapter+' · '+(config.mode==='topic'?goal.name:config.mode==='chapter'?goal.domain:modes.grade);
+    if(config.subject==='science'&&goal.grade===9&&goal.semester==='下')unit=volumeOf(goal)+' · '+unit;
     return {
       version:2,id:runId,subject:subjects[config.subject],subjectId:config.subject,profile,bank:'curriculum',
-      goal:config.goal,grade:config.grade,unit:stageModes[config.mode]+' · '+nodeName(config.goal),
+      goal:config.goal,grade:config.grade,unit,
       scopeMode:config.mode,progress:config.progress,confirm:config.confirm,questionLimit:config.limit,edition:config.edition,
       saved:new Date().toISOString(),results:report.results,studyNext:report.studyNext,answers:report.answers,chapters:report.chapters,
       source:'xiaoyang111222/cn-math-taxonomy',license:'CC BY-NC 4.0',
@@ -534,7 +553,7 @@ export function createCurriculumUI(ui) {
     const report=summarizeAsReport(graph,session,records), payload=resultPayload(report);
     const overview=el('section',undefined,'learning-card report-overview');
     const answered=records.filter(row=>row.value!==null).length;
-    titled('诊断结果 · '+nodeName(config.goal),demonstration?'模拟作答，结果仅供演示。':'本轮处理 '+records.length+' 道题。',overview);
+    titled('诊断结果 · '+(config.subject==='ai_literacy'?payload.unit:nodeName(config.goal)),demonstration?'模拟作答，结果仅供演示。':'本轮处理 '+records.length+' 道题。',overview);
     if(graph.edition)overview.append(el('p',graph.edition.label+' · 教材映射草稿','hint'));
     if(report.limitReached)overview.append(el('p','已到题量上限，未完成确认的知识点标为证据不足。','report-note'));
     panel.append(overview);

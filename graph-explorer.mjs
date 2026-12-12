@@ -1,4 +1,4 @@
-import { subjects, gradeName, graphSubject, normalizeChapter, volumeOf, asText } from './curriculum-model.mjs?v=3';
+import { subjects, gradeName, graphSubject, normalizeChapter, volumeOf, asText } from './curriculum-model.mjs?v=4';
 import { inEdition, topicStage } from './catalog-editions.mjs?v=2';
 
 const stageLabels={all:'全部',primary:'小学',junior:'初中',senior:'高中'};
@@ -132,7 +132,8 @@ function draw(container, graph, topic, depth, select, zoomValue, count) {
   return {zoom,fit:()=>{factor=1;x=0;y=0;update();}};
 }
 
-export function mountGraphExplorer({panel, graph, db, subject, goal, el, button, changeSubject, editionControl, onSelect, diagnose}) {
+export function mountGraphExplorer({panel, graph, db, subject, goal, el, button, changeSubject, editionControl, onSelect, diagnose, openRelated}) {
+  const ai=subject==='ai_literacy';
   const nodes=graph.topics.filter(row=>!row.external&&graphSubject(row)===subject&&inEdition(row,graph.edition));
   const preferred=graph.byId[goal] ?? (subject==='math'&&!graph.edition?graph.byId.cnm_221:null) ?? nodes[0];
   if(!preferred){panel.append(el('h2','这个学科暂无图谱'));return;}
@@ -177,7 +178,9 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
   stages.append(...stageButtons);
   const filters=el('div',undefined,'directory-filters');
   const year=el('select'),area=el('select');year.setAttribute('aria-label','年级');area.setAttribute('aria-label','领域');
-  filters.append(year,area);controls.append(stages,filters);
+  if(!ai)filters.append(year);
+  if(ai)area.setAttribute('aria-label','素养维度');
+  filters.append(area);controls.append(stages,filters);
   const found=el('p',undefined,'directory-count');found.setAttribute('aria-live','polite');controls.append(found);
   const list=el('div',undefined,'directory-list');rail.append(controls,list);
 
@@ -233,7 +236,7 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
     const domains=[...new Set(visible.map(row=>row.domain).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
     if(!domains.includes(domain))domain='';
     fillSelect(year,[['','全部年级'],...grades.map(value=>[value,gradeName(value,visible.find(row=>row.grade===value))])],degree);
-    fillSelect(area,[['','全部领域'],...domains.map(value=>[value,value])],domain);
+    fillSelect(area,[['',ai?'全部维度':'全部领域'],...domains.map(value=>[value,value])],domain);
     for(const control of stageButtons)control.setAttribute('aria-pressed',String(control.dataset.stage===stage));
   }
   function renderDirectory() {
@@ -292,12 +295,22 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
     detail.append(title,meta,button('诊断这个知识点',()=>diagnose(selected),'explore-diagnose'));
     if(graph.edition&&!selected.catalog)detail.append(el('p','此先修点尚无本教材的映射，诊断时使用主目录。','hint'));
     const data=el('dl',undefined,'explore-topic-facts');
-    for(const [label,value] of [['年级／册次',volumeLabel(selected)],['领域',selected.domain],
-      ['类型',topicTypes[selected.type]],['章节',selected.chapter]]) {
+    for(const [label,value] of [[ai?'学段':'年级／册次',volumeLabel(selected)],[ai?'素养维度':'领域',selected.domain],
+      ['类型',topicTypes[selected.type]],['章节',ai?null:selected.chapter]]) {
       if(!value)continue;
       const row=el('div');row.append(el('dt',label),el('dd',value));data.append(row);
     }
     detail.append(data);
+    const related=db.crossLinks.get(selected.id);
+    if(related?.length){
+      const links=el('section',undefined,'explore-reference');
+      links.append(el('h4','跨学科关联'),el('p','用于拓展阅读，不参与先修回溯。','relation-reason'));
+      for(const topic of related){
+        const name=subjects[graphSubject(topic)]+' · '+gradeName(topic.grade,topic)+' · '+topic.name;
+        links.append(button(name,()=>openRelated(topic),'explore-plain'));
+      }
+      detail.append(links);
+    }
     if(selected.catalog?.note)detail.append(el('p',selected.catalog.note,'hint'));
     if(selected.description)detail.append(el('p',selected.description,'topic-description'));
     if(selected.root_reason)detail.append(el('h4','起点依据'),el('p',selected.root_reason,'relation-reason'));
@@ -308,7 +321,7 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
     }
     const standards=el('details',undefined,'explore-reference');
     if(selected.standards?.length) {
-      standards.open=true;standards.append(el('summary','课程标准'));
+      standards.open=true;standards.append(el('summary',ai?'人工智能素养框架':'课程标准'));
       for(const mapping of selected.standards) {
         const entry=db.standards.get(mapping.id);
         const item=el('div',undefined,'reference-entry');

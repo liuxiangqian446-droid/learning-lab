@@ -1,11 +1,11 @@
 import { catalog } from './catalog.mjs';
 import { classroom } from './classroom.mjs';
 import { createAssessment, status, studyOrder } from './assessment.mjs';
-import { guest, readStudy, updateStudy } from './study-store.mjs?v=7';
-import { showStudyTool } from './study-tools.mjs?v=18';
+import { guest, readStudy, updateStudy } from './study-store.mjs?v=8';
+import { showStudyTool } from './study-tools.mjs?v=19';
 import { practiceScope, scopeLabels } from './practice-scope.mjs';
-import { createCurriculumUI, figureImage, printWithFigures } from './curriculum-ui.mjs?v=18';
-import { assessValue } from './curriculum-model.mjs?v=3';
+import { createCurriculumUI, figureImage, printWithFigures } from './curriculum-ui.mjs?v=19';
+import { assessValue } from './curriculum-model.mjs?v=4';
 
 const rail = document.querySelector('#subject-buttons');
 const path = document.querySelector('#knowledge-path');

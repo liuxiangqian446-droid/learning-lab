@@ -1,17 +1,17 @@
 {
   "files": {
     "topics": {
-      "rows": 4255,
-      "sha": "7b1fce96d29ee1396e574de07a79fc962c3f4a1e"
+      "rows": 4412,
+      "sha": "16cc5b7339d04ac36fcaa864da1c678a98e2ddd4"
     },
     "dependencies": {
-      "rows": 6717,
-      "sha": "cc62ce6fd749191f05ce3ccdd664caf33ed535f3"
+      "rows": 7068,
+      "sha": "ea54ff939c313fb51728b89c3d78eafa03b89de2"
     },
     "cn-curriculum-standards": {
-      "rows": 18,
-      "sha": "37de64c80dbd328a72e1d539c76afdcac19587e1",
-      "items": 1051
+      "rows": 19,
+      "sha": "d1f8abae937f4ce022707709df8b7e21e5e56a4a",
+      "items": 1158
     },
     "id-aliases": {
       "rows": 2,
@@ -54,24 +54,32 @@
       "sha": "30196676cc7276cf41b8a91da025601a1bb5f42c"
     },
     "questions/science": {
-      "rows": 1132,
-      "sha": "8462b2cfff35dae48e33935aad51d508c0e543ee"
+      "rows": 1616,
+      "sha": "c03e38ff3f91064d7c395719f2683fd8c907164c"
     },
     "questions/politics": {
       "rows": 612,
       "sha": "da4699b20d33f5b90250927d78136bc80ae3d50a"
+    },
+    "ai-literacy-cross-links": {
+      "rows": 25,
+      "sha": "f7b96e8d457595d5667f5c4f9de780a7e963e88a"
+    },
+    "questions/ai_literacy": {
+      "rows": 144,
+      "sha": "064c6eb7bb9817d24957a86e07b6f4e195c36828"
     }
   },
   "questionTypes": {
-    "numeric": 2992,
-    "choice": 14166,
+    "numeric": 3026,
+    "choice": 14759,
     "self": 6,
-    "short": 24
+    "short": 25
   },
-  "figures": 1207,
+  "figures": 1230,
   "engine": "fed77aaa532cca9f4c932ca3649bb29d97e60368",
   "englishVisuals": "91fca5d35e055235067e6d252b555f3efca712fd",
-  "upstreamCommit": "c7f1e2fb8aa59532dda71f52005ef8f4bfe616d6",
+  "upstreamCommit": "a653382605a01eecf3309aabb7b72639de8ff877",
   "editions": {
     "hujiao-english": {
       "rows": 46,
