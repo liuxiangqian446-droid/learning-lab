@@ -5,6 +5,9 @@ const editions = {
     ['hujiao-math-junior','沪教版 · 初中'],
     ['hujiao-math-senior','沪教版 · 高中'],
     ['zhejiao-math-junior','浙教版 · 初中'],
+    ['beishida-math','北师大版 · 小学'],
+    ['beishida-math-junior','北师大版 · 初中'],
+    ['beishida-math-senior','北师大版 · 高中'],
   ],
   english: [
     ['hujiao-english','沪教版 · 小学'],
@@ -12,10 +15,14 @@ const editions = {
     ['hujiao-english-senior','沪教版 · 高中'],
     ['waiyan-english-junior','外研版新版 · 初中'],
     ['waiyan-old-english-junior','外研版旧版（Module） · 初中'],
+    ['beishida-english-junior','北师大版 · 初中'],
+    ['beishida-english-senior','北师大版 · 高中'],
   ],
-  physics: [['hukeji-physics-junior','沪科技版 · 初中'],['hukeji-physics-senior','沪科技版 · 高中']],
+  physics: [['hukeji-physics-junior','沪科技版 · 初中'],['hukeji-physics-senior','沪科技版 · 高中'],
+    ['beishida-physics-junior','北师大版 · 初中（郭玉英主编）']],
   chemistry: [['hujiao-chemistry-junior','沪教版 · 初中'],['hukeji-chemistry-senior','沪科技版 · 高中']],
-  biology: [['hujiao-biology-junior','沪教版 · 初中'],['hukeji-biology-senior','沪科技版 · 高中']],
+  biology: [['hujiao-biology-junior','沪教版 · 初中'],['hukeji-biology-senior','沪科技版 · 高中'],
+    ['beishida-biology-junior','北师大版 · 初中']],
   geography: [['zhongtu-geography-junior','中华中图版 · 初中'],['zhongtu-geography-senior','中图中华地图版 · 高中']],
 };
 const labels = new Map(Object.values(editions).flat());
@@ -36,7 +43,8 @@ export function getEdition(subject, id) {
       if(!response.ok)throw new Error('教材映射暂时无法读取');
       return response.json();
     })
-    .then(data=>({id,subject,stage:data.stage,label:editionLabel(id),entries:data.entries}))
+    .then(data=>({id,subject,stage:data.stage,label:editionLabel(id),entries:data.entries,
+      courseCategories:id==='beishida-math-senior'}))
     .catch(error=>{requests.delete(id);throw error;}));
   return requests.get(id);
 }
@@ -45,9 +53,20 @@ export function projectTopic(topic, edition) {
   if(!edition||!Object.hasOwn(edition.entries,topic.id))return topic;
   const placement=edition.entries[topic.id];
   const grade=placement.grade;
-  const semester=placement.term===1?'上':placement.term===2?'下':'全';
-  const year=grade>=10?'高'+years[grade-9]:years[grade]+'年级';
-  const volume=placement.volume||year+({上:'上册',下:'下册',全:'全册'}[semester]);
+  const fullYear=edition.id==='beishida-physics-junior'&&grade===9;
+  const semester=fullYear?'全':placement.term===1?'上':placement.term===2?'下':'全';
+  let year=grade>=10?'高'+years[grade-9]:years[grade]+'年级';
+  let volume=placement.volume||year+({上:'上册',下:'下册',全:'全册'}[semester]);
+  if(edition.courseCategories){
+    year=grade===10?'必修':'选择性必修';
+    volume=year+'第'+years[placement.term]+'册';
+  }else if(fullYear){
+    volume=year+'全一册';
+  }else if(semester==='下'&&edition.id==='beishida-math-junior'&&grade===9){
+    volume+='（2013 旧版）';
+  }else if(semester==='下'&&edition.id==='beishida-math'&&grade>=4){
+    volume+='（旧版）';
+  }
   const unit=placement.unit||placement.chapter||'未分单元';
   const chapter=[volume,unit,placement.chapter===unit?'':placement.chapter].filter(Boolean).join(' · ');
   return {...topic,grade,semester,chapter,catalog:{stage:edition.stage,year,volume,unit,note:placement.note}};

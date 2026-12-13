@@ -1,8 +1,8 @@
 import { renderVocabulary } from './vocabulary-ui.mjs?v=4';
 import { renderEnglishPractice } from './english-practice.mjs?v=3';
 import { wrongEntries, reviewWrong, setWrongDismissed, updateStudy, mergeStudy, guest, removeStudyProfile, activeStudyProfile } from './study-store.mjs?v=8';
-import { E, subjects, getGraph, getQuestionBank, graphSubject, gradeName, asText, questionRevision } from './curriculum-model.mjs?v=4';
-import { preferredEdition, editionChoices, editionLabel, editionPicker, inEdition } from './catalog-editions.mjs?v=2';
+import { E, subjects, getGraph, getQuestionBank, graphSubject, gradeName, asText, questionRevision } from './curriculum-model.mjs?v=5';
+import { preferredEdition, editionChoices, editionLabel, editionPicker, inEdition } from './catalog-editions.mjs?v=3';
 
 const childGrades=['一年级','二年级','三年级','四年级','五年级','六年级','七年级','八年级','九年级','高一','高二','高三'];
 const textbooks=['人教版','统编版','教科版','北师大版','苏教版','沪教版','外研版','译林版','其他'];
@@ -237,6 +237,7 @@ export function showStudyTool(view, ui, state) {
         const {graph}=await getGraph(subject,preferredEdition(activeStudyProfile(state),subject));
         if(stamp!==gradeRequest||!controls.isConnected) return;
         selectedGraph=graph;
+        if(graph.edition?.courseCategories)gradeLabel.textContent='课程类别';
         grade.replaceChildren();
         const topics=graph.topics.filter(t=>graphSubject(t)===subject&&!t.external&&inEdition(t,graph.edition));
         const levels=[...new Set(topics.map(t=>t.grade))].sort((a,b)=>a-b);

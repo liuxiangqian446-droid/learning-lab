@@ -19,7 +19,7 @@
     },
     "questions/math": {
       "rows": 3700,
-      "sha": "0352daed67cfb112a29fa9ad94599cc2731066ad"
+      "sha": "1c481e9d3830494c85d1786a934bb4f2cd9e51f2"
     },
     "questions/chinese": {
       "rows": 3308,
@@ -76,10 +76,10 @@
     "self": 6,
     "short": 25
   },
-  "figures": 1230,
+  "figures": 1248,
   "engine": "fed77aaa532cca9f4c932ca3649bb29d97e60368",
   "englishVisuals": "91fca5d35e055235067e6d252b555f3efca712fd",
-  "upstreamCommit": "a653382605a01eecf3309aabb7b72639de8ff877",
+  "upstreamCommit": "13f1686e2b300b2528450afef2a039fd0fec81b5",
   "editions": {
     "hujiao-english": {
       "rows": 46,
@@ -164,6 +164,41 @@
     "waiyan-old-english-junior": {
       "rows": 204,
       "sha": "dc50f0df1c1784a028fb4b3d909ad95937d41bce",
+      "status": "draft"
+    },
+    "beishida-math": {
+      "rows": 214,
+      "sha": "f010231bf50a1eaa4822f5f5c96c8a1a5be599c1",
+      "status": "draft"
+    },
+    "beishida-math-junior": {
+      "rows": 274,
+      "sha": "e494859e6b9d65045ee5efbfeb51bacd48d701b0",
+      "status": "draft"
+    },
+    "beishida-math-senior": {
+      "rows": 216,
+      "sha": "7254b0adba1ff1aa4e71b092876af0096692dc2f",
+      "status": "draft"
+    },
+    "beishida-english-junior": {
+      "rows": 73,
+      "sha": "fb96a741a52fcc6e09ba909ff6f77b7dfa0b3031",
+      "status": "draft"
+    },
+    "beishida-english-senior": {
+      "rows": 38,
+      "sha": "44f4e6843826cc04fbb13b4d1cc3a312879e468d",
+      "status": "draft"
+    },
+    "beishida-physics-junior": {
+      "rows": 79,
+      "sha": "0e2e4defb3c0f57d7fc90e9e3f6a96360629e201",
+      "status": "draft"
+    },
+    "beishida-biology-junior": {
+      "rows": 56,
+      "sha": "c23d5e0cd5f320507bcd76346323484a746f0155",
       "status": "draft"
     }
   },

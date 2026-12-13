@@ -1,5 +1,5 @@
-import { subjects, gradeName, graphSubject, normalizeChapter, volumeOf, asText } from './curriculum-model.mjs?v=4';
-import { inEdition, topicStage } from './catalog-editions.mjs?v=2';
+import { subjects, gradeName, graphSubject, normalizeChapter, volumeOf, asText } from './curriculum-model.mjs?v=5';
+import { inEdition, topicStage } from './catalog-editions.mjs?v=3';
 
 const stageLabels={all:'全部',primary:'小学',junior:'初中',senior:'高中'};
 const topicTypes={conceptual:'概念知识',procedural:'程序性技能',factual:'事实知识',metacognitive:'元认知知识'};
@@ -177,7 +177,8 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
   });
   stages.append(...stageButtons);
   const filters=el('div',undefined,'directory-filters');
-  const year=el('select'),area=el('select');year.setAttribute('aria-label','年级');area.setAttribute('aria-label','领域');
+  const courseCategories=graph.edition?.courseCategories;
+  const year=el('select'),area=el('select');year.setAttribute('aria-label',courseCategories?'课程类别':'年级');area.setAttribute('aria-label','领域');
   if(!ai)filters.append(year);
   if(ai)area.setAttribute('aria-label','素养维度');
   filters.append(area);controls.append(stages,filters);
@@ -235,7 +236,7 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
     const grades=[...new Set(visible.map(row=>row.grade))].sort((a,b)=>a-b);
     const domains=[...new Set(visible.map(row=>row.domain).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
     if(!domains.includes(domain))domain='';
-    fillSelect(year,[['','全部年级'],...grades.map(value=>[value,gradeName(value,visible.find(row=>row.grade===value))])],degree);
+    fillSelect(year,[['',courseCategories?'全部类别':'全部年级'],...grades.map(value=>[value,gradeName(value,visible.find(row=>row.grade===value))])],degree);
     fillSelect(area,[['',ai?'全部维度':'全部领域'],...domains.map(value=>[value,value])],domain);
     for(const control of stageButtons)control.setAttribute('aria-pressed',String(control.dataset.stage===stage));
   }
@@ -295,7 +296,7 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
     detail.append(title,meta,button('诊断这个知识点',()=>diagnose(selected),'explore-diagnose'));
     if(graph.edition&&!selected.catalog)detail.append(el('p','此先修点尚无本教材的映射，诊断时使用主目录。','hint'));
     const data=el('dl',undefined,'explore-topic-facts');
-    for(const [label,value] of [[ai?'学段':'年级／册次',volumeLabel(selected)],[ai?'素养维度':'领域',selected.domain],
+    for(const [label,value] of [[ai?'学段':courseCategories?'册次':'年级／册次',volumeLabel(selected)],[ai?'素养维度':'领域',selected.domain],
       ['类型',topicTypes[selected.type]],['章节',ai?null:selected.chapter]]) {
       if(!value)continue;
       const row=el('div');row.append(el('dt',label),el('dd',value));data.append(row);

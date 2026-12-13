@@ -1,8 +1,8 @@
-import { subjects, graphSubject, gradeName, normalizeChapter } from './curriculum-model.mjs?v=4';
+import { subjects, graphSubject, gradeName, normalizeChapter } from './curriculum-model.mjs?v=5';
 
 const pageSize=24;
 
-export function mountTopicIndex({panel,topics,el,button,filters,editionControl,changeSubject,openTopic}) {
+export function mountTopicIndex({panel,topics,el,button,filters,editionControl,changeSubject,openTopic,courseCategories}) {
   topics=topics.filter(topic=>!topic.external);
   const card=el('section',undefined,'learning-card');
   card.append(el('h2','知识点索引'),el('p','按学科和年级浏览，或搜索知识点名称、编号和章节。','support'));
@@ -26,7 +26,7 @@ export function mountTopicIndex({panel,topics,el,button,filters,editionControl,c
   options(subject,[['','全部学科'],...Object.entries(subjects)],filters.subject);
   const controls=el('div',undefined,'index-filters');
   const ai=filters.subject==='ai_literacy';
-  controls.append(field('index-subject','学科',subject),field('index-grade',ai?'学段':'年级或学段',grade),field('index-search','搜索知识点',search));
+  controls.append(field('index-subject','学科',subject),field('index-grade',ai?'学段':courseCategories?'课程类别':'年级或学段',grade),field('index-search','搜索知识点',search));
   if(editionControl)card.append(editionControl);
   const count=el('p',undefined,'hint');count.setAttribute('role','status');
   card.append(controls,count);
@@ -58,7 +58,7 @@ export function mountTopicIndex({panel,topics,el,button,filters,editionControl,c
     const order=key=>key.startsWith('ai-')?20+Number(key.slice(3)):key==='senior'?10:Number(key);
     const grades=[...grouped].sort(([a],[b])=>order(a)-order(b));
     if(!filters.subject)for(const pair of grades)if(pair[0].startsWith('ai-'))pair[1]+='（人工智能素养）';
-    options(grade,[['',ai?'全部学段':'全部年级与学段'],...grades],filters.grade);
+    options(grade,[['',ai?'全部学段':courseCategories?'全部类别':'全部年级与学段'],...grades],filters.grade);
   }
   function renderResults() {
     const term=filters.query.trim().toLowerCase();

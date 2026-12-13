@@ -1,5 +1,5 @@
 import './upstream/engine.js?v=2';
-import { getEdition, projectTopic, inEdition } from './catalog-editions.mjs?v=2';
+import { getEdition, projectTopic, inEdition } from './catalog-editions.mjs?v=3';
 
 export const E=globalThis.DiagEngine;
 export const subjects = {
@@ -26,7 +26,7 @@ export const asText = value => Array.isArray(value) ? value.map(asText).join('�
 
 const requests=new Map();
 async function read(name) {
-  if(!requests.has(name)) requests.set(name,fetch(new URL('./source-data/'+name+'.json?v=a653382',import.meta.url))
+  if(!requests.has(name)) requests.set(name,fetch(new URL('./source-data/'+name+'.json?v=13f1686',import.meta.url))
     .then(response=>{if(!response.ok)throw Error('无法读取 '+name);return response.json();})
     .catch(error=>{requests.delete(name);throw error;}));
   return requests.get(name);
@@ -100,7 +100,7 @@ export function selectTargets(graph,goalId,mode,progress) {
   if(!goal) return [];
   return graph.topics.filter(row=>inEdition(row,graph.edition) && sameScope(row,goal,mode) && E.isTestable(graph,row.id) &&
     graphSubject(row)===graphSubject(goal) &&
-    (mode==='topic' || progress!=='上' || !graph.edition&&goal.grade>=10 || row.semester!=='下')).map(row=>row.id);
+    (mode==='topic' || progress!=='上' || graph.edition?.courseCategories || !graph.edition&&goal.grade>=10 || row.semester!=='下')).map(row=>row.id);
 }
 
 export function startSession(graph,targets,options) {
