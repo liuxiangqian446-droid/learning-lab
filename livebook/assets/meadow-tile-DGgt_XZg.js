@@ -1,0 +1,1 @@
+var e=new URL(`meadow-tile-DMrp5B81.jpg`,import.meta.url).href;export{e as t};

@@ -105,6 +105,7 @@ function renderNav() {
     const panels=[
       ['英语星图','./english-atlas/'],
       ['雅思星空','./ielts-sky/'],
+      ['活页课本','./livebook/'],
     ].map(([label,url])=>{
       const link=el('a',label,'nav-link atlas-navigation');
       link.href=url;

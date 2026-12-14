@@ -1,0 +1,1 @@
+var e=new URL(`strata-side-CA_rskya.jpg`,import.meta.url).href;export{e as t};
