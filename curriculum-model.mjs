@@ -1,16 +1,18 @@
-import './upstream/engine.js?v=2';
-import { getEdition, projectTopic, inEdition } from './catalog-editions.mjs?v=3';
+import './upstream/engine.js?v=3';
+import { getEdition, projectTopic, inEdition } from './catalog-editions.mjs?v=4';
 
 export const E=globalThis.DiagEngine;
 export const subjects = {
   math:'数学',chinese:'语文',english:'英语',physics:'物理',chemistry:'化学',biology:'生物',
   history:'历史',geography:'地理',morality:'道德与法治',science:'科学',politics:'思想政治',
-  ai_literacy:'人工智能素养',
+  ai_literacy:'人工智能素养',coding:'编程',
 };
 export const aiModes = {topic:'单知识点',chapter:'按维度',grade:'整学段'};
 export const aiStages = {1:'小学',7:'初中',10:'高中'};
-// The upstream science bank replaced this question in place, keeping its old ID.
-export const questionRevision = id => id==='cns_j006_q2'?'a653382':undefined;
+// Questions whose answer or grading semantics changed despite retaining their IDs.
+const revisions=new Map([['cns_j006_q2','a653382'],
+  ...['cnh_j061_q1','cnm_001_q1','cnm_115_q5','cnm_h087_q4'].map(id=>[id,'e8284bb'])]);
+export const questionRevision = id => revisions.get(id);
 export const stageModes = { topic:'单知识点',chapter:'整章',volume:'整册',grade:'整年级' };
 export const gradeNames = ['','一年级','二年级','三年级','四年级','五年级','六年级','七年级','八年级','九年级'];
 export const graphSubject = topic => topic.subject || 'math';
@@ -26,7 +28,7 @@ export const asText = value => Array.isArray(value) ? value.map(asText).join('�
 
 const requests=new Map();
 async function read(name) {
-  if(!requests.has(name)) requests.set(name,fetch(new URL('./source-data/'+name+'.json?v=13f1686',import.meta.url))
+  if(!requests.has(name)) requests.set(name,fetch(new URL('./source-data/'+name+'.json?v=e8284bb',import.meta.url))
     .then(response=>{if(!response.ok)throw Error('无法读取 '+name);return response.json();})
     .catch(error=>{requests.delete(name);throw error;}));
   return requests.get(name);
@@ -41,6 +43,10 @@ function bookOrder(topic) {
 }
 
 function displayTopic(topic) {
+  if(topic.subject==='coding'){
+    return {...topic,catalog:{year:gradeNames[topic.grade],volume:'编程闯关',
+      unit:topic.chapter.split(' · ').at(-1)}};
+  }
   if(topic.subject==='ai_literacy'){
     const year=aiStages[topic.grade];
     return {...topic,catalog:{year,volume:topic.chapter,unit:topic.domain}};
@@ -54,8 +60,8 @@ function displayTopic(topic) {
 }
 
 export async function getIndex() {
-  if (!index.has('all')) index.set('all',Promise.all([read('topics'),read('dependencies'),read('cn-curriculum-standards'),read('id-aliases'),read('ai-literacy-cross-links')])
-    .then(([raw,dependencies,standards,aliases,related])=>{
+  if (!index.has('all')) index.set('all',Promise.all([read('topics'),read('dependencies'),read('cn-curriculum-standards'),read('id-aliases'),read('ai-literacy-cross-links'),read('coding-cross-links')])
+    .then(([raw,dependencies,standards,aliases,aiLinks,codingLinks])=>{
       const topics=raw.map(displayTopic);
       const byId=new Map(topics.map(row=>[row.id,row]));
       const crossLinks=new Map();
@@ -63,10 +69,11 @@ export async function getIndex() {
         if(!crossLinks.has(from))crossLinks.set(from,[]);
         crossLinks.get(from).push(byId.get(to));
       }
-      for(const {aiTopicId,linkedTopicId} of related.links){
-        if(!byId.has(aiTopicId)||!byId.has(linkedTopicId))continue;
-        connect(aiTopicId,linkedTopicId);
-        connect(linkedTopicId,aiTopicId);
+      for(const {aiTopicId,codingTopicId,linkedTopicId} of [...aiLinks.links,...codingLinks.links]){
+        const from=aiTopicId??codingTopicId;
+        if(!byId.has(from)||!byId.has(linkedTopicId))continue;
+        connect(from,linkedTopicId);
+        connect(linkedTopicId,from);
       }
       return {topics,byId,crossLinks,dependencies,aliases:aliases.aliases??aliases,
         standards:new Map(standards.items.map(row=>[row.id,row]))};
@@ -82,8 +89,9 @@ export async function getGraph(subject, editionId='') {
     }).catch(e=>{graphs.delete(subject);throw e;}));
   const [base,edition]=await Promise.all([graphs.get(subject),getEdition(subject,editionId)]);
   if(!edition)return {...base,edition};
+  const order=id=>edition.order?.get(id)??Number.MAX_SAFE_INTEGER;
   const topics=base.graph.topics.map(topic=>projectTopic(topic,edition)).sort((a,b)=>
-    a.grade-b.grade || (termOrder[a.semester]??3)-(termOrder[b.semester]??3) || bookOrder(a)-bookOrder(b));
+    a.grade-b.grade || (termOrder[a.semester]??3)-(termOrder[b.semester]??3) || bookOrder(a)-bookOrder(b) || order(a.id)-order(b.id));
   const byId=Object.fromEntries(topics.map(topic=>[topic.id,topic]));
   return {db:base.db,graph:{...base.graph,topics,byId,edition},edition};
 }
@@ -113,6 +121,20 @@ export function startSession(graph,targets,options) {
 export function assessValue(question,user) {
   if(user===null) return 'skip';
   return E.judgeQuestion(question,String(user)).verdict;
+}
+export function questionSpec({type,answer,accept,unordered,percent,choices,max_items,single_value}) {
+  return {type,answer,accept,unordered,percent,choices,max_items,single_value};
+}
+export function answerHint(question) {
+  if(question?.type!=='numeric'||!question.max_items)return '';
+  if(question.max_items===1)return '填写 1 个数值。';
+  return '填写 '+question.max_items+' 个数值，用逗号隔开。'+(question.unordered?'顺序不限。':'请按题目给出的顺序填写。');
+}
+export function answerInputError(question,value) {
+  if(question?.type==='numeric'&&question.max_items&&E.answerItemCount(value)>question.max_items){
+    return '这道题最多填写 '+question.max_items+' 个数值。';
+  }
+  return '';
 }
 export function applyResult(graph,session,item,result,value) {
   if(result==='skip') {

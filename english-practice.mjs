@@ -1,6 +1,6 @@
-import { englishLessons, sceneFor } from './english-lessons.mjs';
+import { englishLessons, sceneFor } from './english-lessons.mjs?v=2';
 import { englishProgress, localDate } from './english-progress.mjs';
-import { updateStudy } from './study-store.mjs?v=5';
+import { updateStudy } from './study-store.mjs?v=9';
 
 const wordLocale='en-US';
 const total=englishLessons.length;
@@ -9,6 +9,10 @@ const cleanEnglish=text=>text.toLowerCase().replaceAll('’',"'").replace(/[^a-z
 
 function track(day,suffix='') {
   return new URL('./audio/english/day-'+String(day).padStart(2,'0')+suffix+'.mp3',import.meta.url).href;
+}
+
+function narration(day,text,suffix='',options={}) {
+  return day<=30?{...options,src:track(day,suffix)}:{...options,text};
 }
 
 function mountPlayer(ui) {
@@ -21,12 +25,14 @@ function mountPlayer(ui) {
   const stopButton=button('停止朗读',stop);
   stopButton.hidden=true;
   audio.hidden=true;
-  let sequence=0, queue=[], position=0, current, timer=0, highlight=()=>{};
+  let sequence=0, queue=[], position=0, current, timer=0, utterance, highlight=()=>{};
 
   function stop() {
     sequence++;
     clearTimeout(timer);
     audio.pause();
+    if(utterance)window.speechSynthesis.cancel();
+    utterance=null;
     current=null;
     highlight(-1);
     feedback.textContent='';
@@ -36,9 +42,31 @@ function mountPlayer(ui) {
     if(id!==sequence||!audio.isConnected)return;
     current=queue[position];
     if(!current){stop();return;}
+    highlight(current.index??-1);
+    if(!current.src){
+      if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
+        stop();feedback.textContent='当前浏览器无法使用英语语音，可继续阅读和练习。';return;
+      }
+      const part=current;
+      utterance=new SpeechSynthesisUtterance(part.text);
+      utterance.lang=wordLocale;
+      utterance.rate=part.rate??1;
+      const voices=window.speechSynthesis.getVoices();
+      const voice=voices.find(v=>v.lang===wordLocale)??voices.find(v=>v.lang.startsWith('en'));
+      if(voice)utterance.voice=voice;
+      utterance.onboundary=event=>{
+        if(id===sequence&&part.weights)markProgress(part,event.charIndex/part.text.length);
+      };
+      utterance.onend=()=>{if(id===sequence){utterance=null;finishPart();}};
+      utterance.onerror=()=>{
+        if(id!==sequence)return;
+        stop();feedback.textContent='设备的英语语音暂时无法播放，可继续阅读和练习。';
+      };
+      window.speechSynthesis.speak(utterance);
+      return;
+    }
     audio.src=current.src;
     audio.playbackRate=current.rate??1;
-    highlight(current.index??-1);
     try {await audio.play();}
     catch(error) {
       if(id!==sequence||!audio.isConnected||error.name==='AbortError')return;
@@ -46,7 +74,7 @@ function mountPlayer(ui) {
       feedback.textContent='音频暂时无法播放，请重试。';
     }
   }
-  audio.addEventListener('ended',()=>{
+  function finishPart(){
     if(!current)return;
     const id=sequence;
     const gap=current.gap??0;
@@ -54,12 +82,16 @@ function mountPlayer(ui) {
     if(position===queue.length){stop();return;}
     highlight(-1);
     timer=setTimeout(()=>startPart(id),gap);
-  });
+  }
+  audio.addEventListener('ended',finishPart);
+  audio.addEventListener('stop-lesson',stop);
+  function markProgress(part,fraction){
+    const index=part.weights.findIndex(weight=>fraction<weight);
+    highlight(index<0?part.weights.length-1:index);
+  }
   audio.addEventListener('timeupdate',()=>{
     if(!current?.weights||!audio.duration)return;
-    const mark=audio.currentTime/audio.duration;
-    const index=current.weights.findIndex(weight=>mark<weight);
-    highlight(index<0?current.weights.length-1:index);
+    markProgress(current,audio.currentTime/audio.duration);
   });
   function play(parts,setHighlight=()=>{}) {
     stop();
@@ -176,7 +208,7 @@ export function renderEnglishPractice(ui,state) {
     const count=lesson.words.reduce((sum,w)=>sum+Math.max(2,w.en.length),0);
     let position=0;
     const weights=highlight?lesson.words.map(w=>(position+=Math.max(2,w.en.length))/count):undefined;
-    player.play([{src:track(lesson.day),rate,weights}],highlight);
+    player.play([narration(lesson.day,lesson.sentence,'',{rate,weights})],highlight);
   }
   function drawLesson(day) {
     player.stop();
@@ -218,7 +250,7 @@ export function renderEnglishPractice(ui,state) {
       const now=Date.now();
       const slow=lastTap===index&&now-tapTime<3000;
       lastTap=slow?-1:index;tapTime=now;
-      player.play([{src:track(day,'-word-'+(index+1)),rate:slow?.6:1,index}],highlight);
+      player.play([narration(day,lesson.words[index].en,'-word-'+(index+1),{rate:slow?.6:1,index})],highlight);
     }
     const sentence=el('div',undefined,'english-sentence english-word-row');
     sentence.setAttribute('lang',wordLocale);
@@ -232,10 +264,10 @@ export function renderEnglishPractice(ui,state) {
     const listen=el('div',undefined,'actions english-listen');
     const read=()=>playSentence(lesson,1,highlight);
     const slow=()=>playSentence(lesson,.6,highlight);
-    const words=()=>player.play(lesson.words.map((_,index)=>({
-      src:track(day,'-word-'+(index+1)),index,rate:.75,gap:420
-    })),highlight);
+    const words=()=>player.play(lesson.words.map((word,index)=>
+      narration(day,word.en,'-word-'+(index+1),{index,rate:.75,gap:420})),highlight);
     listen.append(button('朗读原句',read,'primary'),button('慢速朗读',slow),button('逐词慢读',words));
+    if(day>30)listen.append(el('p','朗读使用设备的英语语音。','hint'));
     intro.append(listen);
 
     const translation=group('中英文对照');
@@ -281,7 +313,7 @@ export function renderEnglishPractice(ui,state) {
       const control=button(variants[index][slot]??variant.en,()=>{
         english.textContent=variant.en;chinese.textContent=variant.zh;
         for(const item of choiceButtons)item.setAttribute('aria-pressed',String(item===control));
-        player.play([{src:track(day,'-variant-'+(index+1)),rate:.9}]);
+        player.play([narration(day,variant.en,'-variant-'+(index+1),{rate:.9})]);
         mark('variant');
       },'filter-pill');
       control.lang=wordLocale;
@@ -299,7 +331,7 @@ export function renderEnglishPractice(ui,state) {
       check.append(marks,finish,checkFeedback);updateChecks();host.append(check);
     } else if(progress.completedToday&&day===progress.completedToday.day) {
       const next=progress.nextDay?lessonByDay.get(progress.nextDay):null;
-      const complete=group(next?'今日已打卡':'30 句已全部学完');
+      const complete=group(next?'今日已打卡':total+' 句已全部学完');
       if(next) {
         complete.append(el('h4','明日预告'));
         const line=el('p',next.sentence);line.lang=wordLocale;
@@ -362,18 +394,31 @@ export function renderEnglishPractice(ui,state) {
   panel.insertBefore(schedule,player.audio);
 
   const streak=progress.streak?' · 连续学习 '+progress.streak+' 天':'';
-  const progressCard=group('30 课学习进度','已学 '+progress.learned.size+' / '+total+' 句'+streak+'。点课次可以回看或预习。');
+  const progressCard=group(total+' 课学习进度','已学 '+progress.learned.size+' / '+total+' 句'+streak+'。点课次可以回看或预习。');
   const meter=el('progress');meter.max=total;meter.value=progress.learned.size;
   meter.setAttribute('aria-label','课程完成进度');
   const days=el('div',undefined,'english-calendar');
-  for(const lesson of englishLessons) {
+  const rangeLabel=el('label','课次范围');rangeLabel.htmlFor='english-lesson-range';
+  const range=el('select');range.id=rangeLabel.htmlFor;
+  for(let start=1;start<=total;start+=30){
+    const option=el('option','第 '+start+'–'+Math.min(start+29,total)+' 课');
+    option.value=String(start);range.add(option);
+  }
+  range.value=String(Math.floor((chosenDay-1)/30)*30+1);
+  function drawCalendar(){
+    days.replaceChildren();
+    const first=Number(range.value);
+    for(const lesson of englishLessons.slice(first-1,first+29)) {
     const day=lesson.day;
     const control=button(String(day),()=>chooseEnglish(day),'filter-pill');
     control.setAttribute('aria-label','第 '+day+' 课'+(progress.learned.has(day)?'，已学':''));
     control.setAttribute('aria-pressed',String(day===chosenDay));
     if(progress.learned.has(day))control.classList.add('english-learned');
     days.append(control);
+    }
   }
-  progressCard.append(meter,days);panel.append(progressCard);
+  range.addEventListener('change',drawCalendar);
+  drawCalendar();
+  progressCard.append(meter,rangeLabel,range,days);panel.append(progressCard);
   drawLesson(chosenDay);
 }

@@ -1,11 +1,11 @@
 import { catalog } from './catalog.mjs';
 import { classroom } from './classroom.mjs';
 import { createAssessment, status, studyOrder } from './assessment.mjs';
-import { guest, readStudy, updateStudy } from './study-store.mjs?v=8';
-import { showStudyTool } from './study-tools.mjs?v=20';
+import { guest, readStudy, updateStudy } from './study-store.mjs?v=9';
+import { showStudyTool } from './study-tools.mjs?v=21';
 import { practiceScope, scopeLabels } from './practice-scope.mjs';
-import { createCurriculumUI, figureImage, printWithFigures } from './curriculum-ui.mjs?v=20';
-import { assessValue } from './curriculum-model.mjs?v=5';
+import { createCurriculumUI, figureImage, printWithFigures } from './curriculum-ui.mjs?v=21';
+import { assessValue, answerHint, answerInputError } from './curriculum-model.mjs?v=6';
 
 const rail = document.querySelector('#subject-buttons');
 const path = document.querySelector('#knowledge-path');
@@ -243,10 +243,11 @@ function answerForm(item, advance, allowSkip = false) {
   label.htmlFor = 'answer';
   const input = el('input');
   input.id = 'answer';
-  input.inputMode = 'decimal';
+  if (!item.questionSpec) input.inputMode = 'decimal';
   input.autocomplete = 'off';
   input.setAttribute('aria-describedby', 'answer-help answer-error');
-  const hint = el('p', item.choices ? '请选择一项。' : item.questionSpec ? '请输入你的答案。' : '填数字即可，单位已在题目中。', 'hint');
+  const hint = el('p', item.choices ? '请选择一项。' : item.questionSpec ?
+    answerHint(item.questionSpec)||'请输入你的答案。' : '填数字即可，单位已在题目中。', 'hint');
   hint.id = 'answer-help';
   const error = el('p', '', 'error');
   error.id = 'answer-error';
@@ -289,7 +290,12 @@ function answerForm(item, advance, allowSkip = false) {
       return;
     }
     const value = input.value.trim().normalize('NFKC').replace('−', '-');
-    if (item.questionSpec && value) { advance(value); return; }
+    if (item.questionSpec && value) {
+      const inputError=answerInputError(item.questionSpec,value);
+      if(inputError){error.textContent=inputError;error.hidden=false;input.focus();return;}
+      advance(value);
+      return;
+    }
     if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) || !Number.isFinite(Number(value))) {
       error.textContent = allowSkip ? '请输入数字，或选择暂时跳过。' : '请输入数字。';
       error.hidden = false;
@@ -513,7 +519,8 @@ function renderGraph() {
 }
 
 function render(focus = false) {
-  panel.querySelector('audio[data-lesson-audio], audio[data-vocabulary-audio]')?.pause();
+  panel.querySelector('audio[data-lesson-audio]')?.dispatchEvent(new Event('stop-lesson'));
+  panel.querySelector('audio[data-vocabulary-audio]')?.pause();
   const subject = currentSubject();
   renderNav();
   document.body.dataset.view=view;

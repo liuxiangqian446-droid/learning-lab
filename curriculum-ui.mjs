@@ -1,9 +1,10 @@
 import { E, subjects, stageModes, aiModes, questionRevision, gradeName, graphSubject, normalizeChapter, volumeOf, asText,
-  getIndex, getGraph, selectTargets, startSession, assessValue, applyResult, summarizeAsReport } from './curriculum-model.mjs?v=5';
-import { readStudy, updateStudy, draftKey, activeStudyProfile, setStudyEdition } from './study-store.mjs?v=8';
-import { getEdition, preferredEdition, projectTopic, inEdition, topicStage, editionPicker } from './catalog-editions.mjs?v=3';
-import { mountTopicIndex } from './topic-index.mjs?v=5';
-import { mountGraphExplorer } from './graph-explorer.mjs?v=13';
+  getIndex, getGraph, selectTargets, startSession, assessValue, applyResult, summarizeAsReport,
+  questionSpec, answerHint, answerInputError } from './curriculum-model.mjs?v=6';
+import { readStudy, updateStudy, draftKey, activeStudyProfile, setStudyEdition } from './study-store.mjs?v=9';
+import { getEdition, preferredEdition, projectTopic, inEdition, topicStage, editionPicker } from './catalog-editions.mjs?v=4';
+import { mountTopicIndex } from './topic-index.mjs?v=6';
+import { mountGraphExplorer } from './graph-explorer.mjs?v=14';
 import { createLearningRoute } from './home-learning-route.mjs';
 
 export function figureImage(figure, label) {
@@ -512,8 +513,7 @@ export function createCurriculumUI(ui) {
     records.push({
       id:item.topicId,index:item.attempt,questionId:question.id,revision:questionRevision(question.id),name:nodeName(item.topicId),prompt:question.prompt,
       answer:asText(question.answer),choices:question.choices,figure:question.figure,hideChoiceText:question.hideChoiceText,questionType:question.type,
-      questionSpec:{type:question.type,answer:question.answer,accept:question.accept,unordered:question.unordered,percent:question.percent,
-        choices:question.choices},explanation:question.explanation,value,
+      questionSpec:questionSpec(question),explanation:question.explanation,value,
       correct:verdict==='skip'?null:verdict==='correct',
     });
   }
@@ -684,6 +684,12 @@ export function createCurriculumUI(ui) {
       const label=el('label','你的答案');label.htmlFor='curriculum-answer';
       const input=el('input');input.id=label.htmlFor;input.autocomplete='off';
       form.append(label,input);userInput=()=>input.value.trim();
+      const hint=answerHint(question);
+      if(hint){
+        const guidance=el('p',hint,'hint');
+        guidance.id='curriculum-answer-help';input.setAttribute('aria-describedby',guidance.id);
+        form.append(guidance);
+      }
     }
     const controls=el('div',undefined,'actions');
     const submit=el('button','提交答案','primary');submit.type='submit';
@@ -693,6 +699,8 @@ export function createCurriculumUI(ui) {
     form.addEventListener('submit',event=>{
       event.preventDefault();const value=userInput();
       if(!value){error.textContent='请填写或选择答案。';return;}
+      const inputError=answerInputError(question,value);
+      if(inputError){error.textContent=inputError;return;}
       const verdict=assessValue(question,value);
       if(verdict==='manual') {manualValue=value;renderRun();}
       else advance(verdict,value);

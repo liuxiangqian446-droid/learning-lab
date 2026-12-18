@@ -8,6 +8,10 @@ const editions = {
     ['beishida-math','北师大版 · 小学'],
     ['beishida-math-junior','北师大版 · 初中'],
     ['beishida-math-senior','北师大版 · 高中'],
+    ['sujiao-math','苏教版 · 小学'],
+    ['jijiao-math','冀教版 · 小学'],
+    ['jijiao-math-junior','冀教版 · 初中'],
+    ['lujiao-math-junior','鲁教版 · 初中（五四制）'],
   ],
   english: [
     ['hujiao-english','沪教版 · 小学'],
@@ -17,6 +21,9 @@ const editions = {
     ['waiyan-old-english-junior','外研版旧版（Module） · 初中'],
     ['beishida-english-junior','北师大版 · 初中'],
     ['beishida-english-senior','北师大版 · 高中'],
+    ['beishida-english','北师大版 · 小学'],
+    ['yilin-english','译林版 · 小学'],
+    ['lujiao-english-junior','鲁教版 · 初中（五四制）'],
   ],
   physics: [['hukeji-physics-junior','沪科技版 · 初中'],['hukeji-physics-senior','沪科技版 · 高中'],
     ['beishida-physics-junior','北师大版 · 初中（郭玉英主编）']],
@@ -28,6 +35,8 @@ const editions = {
 const labels = new Map(Object.values(editions).flat());
 const requests = new Map();
 const years = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+const newCatalogues = new Set(['sujiao-math','jijiao-math','jijiao-math-junior','lujiao-math-junior',
+  'beishida-english','yilin-english','lujiao-english-junior']);
 
 export const editionChoices = subject => [['','主目录'],...(Object.hasOwn(editions,subject)?editions[subject]:[])];
 export const editionLabel = id => labels.get(id) ?? '';
@@ -43,8 +52,17 @@ export function getEdition(subject, id) {
       if(!response.ok)throw new Error('教材映射暂时无法读取');
       return response.json();
     })
-    .then(data=>({id,subject,stage:data.stage,label:editionLabel(id),entries:data.entries,
-      courseCategories:id==='beishida-math-senior'}))
+    .then(data=>{
+      const edition={id,subject,stage:data.stage,label:editionLabel(id),entries:data.entries,
+        courseCategories:id==='beishida-math-senior'};
+      if(newCatalogues.has(id)){
+        const rows=Object.entries(data.entries);
+        edition.order=new Map(rows.map(([key],index)=>[key,index]));
+        edition.provisionalBooks=new Set(rows.filter(([,row])=>row.note?.startsWith('provisional'))
+          .map(([,row])=>row.grade+'/'+row.term));
+      }
+      return edition;
+    })
     .catch(error=>{requests.delete(id);throw error;}));
   return requests.get(id);
 }
@@ -66,6 +84,8 @@ export function projectTopic(topic, edition) {
     volume+='（2013 旧版）';
   }else if(semester==='下'&&edition.id==='beishida-math'&&grade>=4){
     volume+='（旧版）';
+  }else if(edition.provisionalBooks?.has(grade+'/'+placement.term)){
+    volume+='（待复核）';
   }
   const unit=placement.unit||placement.chapter||'未分单元';
   const chapter=[volume,unit,placement.chapter===unit?'':placement.chapter].filter(Boolean).join(' · ');

@@ -1154,6 +1154,7 @@
     filterByProgress: filterByProgress,
     resolveTargets: resolveTargets,
     normalizeText: normalizeText,
+    answerItemCount: function (input) { return parseAnswer(input).parts.length; },
     judgeAnswer: judgeAnswer
   };
 });

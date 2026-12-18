@@ -1,8 +1,8 @@
-import { renderVocabulary } from './vocabulary-ui.mjs?v=4';
-import { renderEnglishPractice } from './english-practice.mjs?v=3';
-import { wrongEntries, reviewWrong, setWrongDismissed, updateStudy, mergeStudy, guest, removeStudyProfile, activeStudyProfile } from './study-store.mjs?v=8';
-import { E, subjects, getGraph, getQuestionBank, graphSubject, gradeName, asText, questionRevision } from './curriculum-model.mjs?v=5';
-import { preferredEdition, editionChoices, editionLabel, editionPicker, inEdition } from './catalog-editions.mjs?v=3';
+import { renderVocabulary } from './vocabulary-ui.mjs?v=5';
+import { renderEnglishPractice } from './english-practice.mjs?v=4';
+import { wrongEntries, reviewWrong, setWrongDismissed, updateStudy, mergeStudy, guest, removeStudyProfile, activeStudyProfile } from './study-store.mjs?v=9';
+import { E, subjects, getGraph, getQuestionBank, graphSubject, gradeName, asText, questionRevision, questionSpec } from './curriculum-model.mjs?v=6';
+import { preferredEdition, editionChoices, editionLabel, editionPicker, inEdition } from './catalog-editions.mjs?v=4';
 
 const childGrades=['一年级','二年级','三年级','四年级','五年级','六年级','七年级','八年级','九年级','高一','高二','高三'];
 const textbooks=['人教版','统编版','教科版','北师大版','苏教版','沪教版','外研版','译林版','其他'];
@@ -99,7 +99,7 @@ export function showStudyTool(view, ui, state) {
       if(!q||item.revision!==questionRevision(q.id))return item;
       return {...item,prompt:q.prompt,answer:asText(q.answer),choices:q.choices,figure:q.figure,
         hideChoiceText:q.hideChoiceText,explanation:q.explanation,
-        questionSpec:{type:q.type,answer:q.answer,accept:q.accept,unordered:q.unordered,percent:q.percent,choices:q.choices}};
+        questionSpec:questionSpec(q)};
     }
     const page=el('section',undefined,'wrong-print-sheet');
     const print=button('打印练习页',()=>{

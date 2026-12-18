@@ -1,7 +1,7 @@
 import {starterEntries,wordRelations,classroomBooks,pronunciation,morphology,exampleSentences} from './vocabulary-data.mjs?v=2';
 import {englishLessons} from './english-lessons.mjs';
 import {nextWordMemory,wordKey} from './vocabulary-model.mjs?v=2';
-import {updateStudy} from './study-store.mjs?v=5';
+import {updateStudy} from './study-store.mjs?v=9';
 import {vocabularySettings,renderVocabularySettings,renderVocabularyGuide,renderVocabularyReading,renderVocabularyHistory,renderVocabularyReport} from './vocabulary-extras.mjs?v=2';
 
 const lessonExamples=new Map();

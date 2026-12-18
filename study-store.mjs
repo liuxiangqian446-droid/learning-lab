@@ -1,4 +1,5 @@
 import { validWordKey } from './vocabulary-model.mjs?v=2';
+import { englishLessons } from './english-lessons.mjs?v=2';
 
 const storageKey = 'classroom.study.v1';
 export const guest = 'guest';
@@ -47,7 +48,7 @@ function validate(data) {
       !data.reviews.every(row => valid(row,['profile','key']) && belongs(row) && Number.isFinite(row.at) &&
         Number.isFinite(row.due) && [0,1,2,3,4].includes(row.stage)) ||
       !Array.isArray(dismissedWrong) || !dismissedWrong.every(row=>valid(row,['profile','key']) && belongs(row) && Number.isFinite(row.at) && typeof row.dismissed==='boolean') ||
-      !data.english.every(row => valid(row,['profile','on']) && belongs(row) && Number.isInteger(row.day) && row.day >= 1 && row.day <= 30 &&
+      !data.english.every(row => valid(row,['profile','on']) && belongs(row) && Number.isInteger(row.day) && row.day >= 1 && row.day <= englishLessons.length &&
         (row.reviewStage===undefined||(Number.isInteger(row.reviewStage)&&row.reviewStage>=0&&row.reviewStage<=4)))) {
     throw new Error('学习记录格式无效。');
   }
