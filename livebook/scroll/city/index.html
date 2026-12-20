@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122c2a">
+<title>虹桥一刻 · 北宋汴京｜人文世界</title>
+<link rel="icon" href="../assets/seal.svg">
+<link rel="preload" href="../assets/voy.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="city.css">
+</head><body>
+<canvas id="view" tabindex="0" aria-label="汴河两岸。鼠标拖动环顾，滚轮或上下键前行，W A S D 自由行走，空格开始漫游。"></canvas>
+<div id="wash"></div>
+<div id="ui">
+<header>
+ <a class="brand" href="../index.html#scroll" title="返回人文世界历史长卷"><img src="../assets/seal.svg" alt="">人文世界<span>历史长卷</span></a>
+ <nav>
+   <button id="peek" title="对照张择端原卷" aria-label="对照原卷"><i data-icon="scroll"></i><span>对照原卷</span></button>
+   <button id="cycle" title="切换昼夜" aria-label="切换昼夜"><i data-icon="moon"></i><span>入夜</span></button>
+   <button id="audio" title="开启声音" aria-label="开启声音"><i data-icon="mute"></i></button>
+   <button id="help" title="操作与出处" aria-label="操作与出处"><i data-icon="info"></i></button>
+   <button id="max" title="全屏" aria-label="全屏"><i data-icon="max"></i></button>
+ </nav>
+</header>
+<div id="hero">
+ <p>北宋 <b></b> 汴京</p>
+ <h1>虹桥一刻</h1>
+ <div class="subtitle">张择端　《清明上河图》</div>
+</div>
+<section id="scene">
+ <div id="line"><span id="chapter"></span><p id="prompt"></p></div>
+ <div id="row"><button id="go"><i data-icon="play"></i><b>随船入画</b></button>
+ <button id="free" title="走进市井"><i data-icon="shoe"></i><span>自己走</span></button>
+ </div>
+</section>
+<div id="lever" hidden>
+  <div class="label"><b>桅杆</b><output id="angle">90°</output><button id="lower">放倒</button></div>
+  <input type="range" min="0" max="90" value="90" step="1" id="rope" aria-label="桅杆仰角">
+  <div class="height"><span>桅顶 <em id="above"></em></span><span>桥下约 4.1 米</span></div>
+</div>
+<div id="dock">
+ <button id="run" title="暂停时间"><i data-icon="pause"></i></button>
+ <div id="stops" role="group" aria-label="汴河沿途">
+ <div class="track"><div id="fill"></div></div>
+ <button data-at="0">望汴京</button><button data-at="1">穿街市</button><button data-at="2">上虹桥</button><button data-at="3">到船头</button><button data-at="4">看落桅</button>
+ </div>
+ <button id="reset" title="从头再来" aria-label="从头再来"><i data-icon="reset"></i></button>
+</div>
+<div id="hint">拖动环顾　·　滚轮走近</div>
+<div id="tip" role="status"></div>
+<div id="pad" aria-label="方向摇杆" hidden><span></span></div>
+<button id="hide" aria-label="隐藏界面" title="隐藏界面 H"><i data-icon="eye"></i></button>
+</div>
+<button id="reveal" hidden>显示界面</button>
+<section id="folio" hidden>
+ <div class="artleaf"></div>
+ <input type="range" id="cut" min="0" max="100" value="56" aria-label="左右拖动对照画卷">
+ <div class="split"><span>‹　›</span></div>
+ <div class="legend"><h2>落桅一刻</h2><p>左右拖动，找一找原画里的斜桅与看客。</p></div>
+ <div class="links"><button id="return">返回现场</button><a href="../index.html#work/qingming?x=0.51&y=0.374&zoom=1.55&trace=false">展开原卷 <span>↗</span></a><a href="../index.html#book/qingming/4">课本原页 <span>↗</span></a></div>
+</section>
+<dialog id="about">
+ <button id="close" aria-label="关闭">×</button>
+ <p class="subhead">人文世界　·　汴河</p><h2>桥上的人在看什么？</h2>
+ <p>一船货物随汴河而来。船工要把桅杆放到多低，才足以穿过木拱？从桥上看一遍，再到船头抬头看。试着自己动手。</p>
+ <dl><dt>循路</dt><dd>滚轮、上下滑动或点下方地名。空格开始或暂停漫游，拖动画面环顾。</dd>
+ <dt>行走</dt><dd>点“自己走”或按 W、A、S、D。用方向键、画面左下的摇杆移动，左右拖动转身，按 Shift 加速。H 隐藏界面。T 定住一刻，再按一次继续。</dd>
+ <dt>过桥</dt><dd>拖动桅杆滑块，或点“放倒”。点“到船头”可以随船看桥底。点右下回转箭头重新尝试。</dd>
+ <dt>对照</dt><dd>左右拖动分界，对照《清明上河图》虹桥段。沿原卷可继续读《梦回繁华》。</dd></dl>
+ <div class="sources">依据<a href="https://www.dpm.org.cn/collection/paint/228226.html" target="_blank" rel="noopener">故宫博物院著录</a>及<a href="../art/SOURCES.md" target="_blank">原画资料</a>。街市、昼夜、人物动作与声音属艺术演绎。尺寸、过桥条件采用教学模型，未作实物测绘。<br><a href="../index.html#scroll">展开七个时代的历史长卷　→</a></div>
+</dialog>
+<div id="load"><span>汴河</span><p>正在搭起虹桥</p><a href="../index.html#scroll">回到历史长卷</a></div>
+<script src="../src/vendor/lake-three.js"></script>
+<script src="light.js"></script><script src="bank.js"></script>
+<script src="houses.js"></script><script src="lives.js"></script><script src="river.js"></script>
+<script src="../src/pass/pass-audio.js"></script><script src="sound.js"></script>
+<script src="forge.js"></script><script src="motion.js"></script><script src="walk.js"></script>
+</body></html>
