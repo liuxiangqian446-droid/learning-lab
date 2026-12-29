@@ -1,6 +1,6 @@
 import { englishLessons, sceneFor } from './english-lessons.mjs?v=2';
 import { englishProgress, localDate } from './english-progress.mjs';
-import { updateStudy } from './study-store.mjs?v=9';
+import { updateStudy } from './study-store.mjs?v=10';
 
 const wordLocale='en-US';
 const total=englishLessons.length;

@@ -4,7 +4,7 @@ import { englishLessons } from './english-lessons.mjs?v=2';
 const storageKey = 'classroom.study.v1';
 export const guest = 'guest';
 export const draftKey = id => 'classroom.diagnostic-draft.v1.'+id;
-const empty = () => ({ version: 1, active: guest, profiles: [{ id: guest, name: '默认档案' }], runs: [], reviews: [], english: [] });
+const empty = () => ({ version: 1, active: guest, profiles: [{ id: guest, name: '默认档案' }], runs: [], plans: [], reviews: [], english: [] });
 
 function valid(row, fields) {
   return row && typeof row === 'object' && fields.every(key => typeof row[key] === 'string');
@@ -22,6 +22,15 @@ function validate(data) {
   }
   const ids = new Set(profiles.map(row=>row.id));
   const belongs = row => ids.has(row.profile);
+  const plans=data.plans??[];
+  if(!Array.isArray(plans)||!plans.every(plan=>
+    valid(plan,['profile','subject','edition','id','kind']) && belongs(plan) &&
+    ['improve','finals'].includes(plan.kind) && Number.isSafeInteger(plan.grade) &&
+    Number.isFinite(plan.start) && Number.isFinite(plan.updated) &&
+    Array.isArray(plan.days) && plan.days.length>0 && plan.days.length<=7 &&
+    plan.days.every(day=>Array.isArray(day)&&day.length<=12&&day.every(id=>typeof id==='string')) &&
+    Array.isArray(plan.done) && plan.done.every(key=>typeof key==='string')
+  ))throw new Error('复习计划格式无效。');
   const wordProgress=data.wordProgress??[];
   const customWords=data.customWords??[];
   const wordActivity=data.wordActivity??[];
@@ -52,7 +61,7 @@ function validate(data) {
         (row.reviewStage===undefined||(Number.isInteger(row.reviewStage)&&row.reviewStage>=0&&row.reviewStage<=4)))) {
     throw new Error('学习记录格式无效。');
   }
-  return { version: 1, active: ids.has(data.active) ? data.active : guest, profiles, runs: data.runs,
+  return { version: 1, active: ids.has(data.active) ? data.active : guest, profiles, plans, runs: data.runs,
     reviews: data.reviews, english: data.english,
     ...(data.wordProgress?{wordProgress}:{}), ...(data.customWords?{customWords}:{}),
     ...(data.wordActivity?{wordActivity}:{}), ...(data.dismissedWrong?{dismissedWrong}:{}) };
@@ -87,6 +96,7 @@ export function mergeStudy(existing, imported) {
   const wordId=row=>JSON.stringify([row.profile,row.word]);
   return validate({ ...existing,
     profiles: unique(existing.profiles,incoming.profiles,r=>r.id),
+    plans: unique(existing.plans??[],incoming.plans,planKey,p=>p.updated),
     runs: unique(existing.runs,incoming.runs,r=>r.id,r=>Date.parse(r.saved)),
     reviews: unique(existing.reviews,incoming.reviews,r=>JSON.stringify([r.profile,r.key]),r=>r.at),
     dismissedWrong: unique(existing.dismissedWrong??[],incoming.dismissedWrong??[],r=>JSON.stringify([r.profile,r.key]),r=>r.at),
@@ -108,6 +118,7 @@ export function removeStudyProfile(id) {
   if(id===guest)throw new Error('默认档案不可删除。');
   updateStudy(state=>{
     state.profiles=state.profiles.filter(row=>row.id!==id);
+    state.plans=state.plans.filter(p=>p.profile!==id);
     state.runs=state.runs.filter(row=>row.profile!==id);
     state.reviews=state.reviews.filter(row=>row.profile!==id);
     state.english=state.english.filter(row=>row.profile!==id);
@@ -157,4 +168,8 @@ export function reviewWrong(state, profile, key, correct, now = Date.now()) {
   const days = [1,3,7,15];
   state.reviews = state.reviews.filter(r=>r.profile!==profile || r.key!==key);
   state.reviews.push({ profile,key,stage,at:now,due:now+(days[stage] ?? 0)*86400000 });
+}
+
+export function planKey(plan) {
+  return JSON.stringify([plan.profile,plan.kind,plan.subject,plan.edition,plan.grade]);
 }

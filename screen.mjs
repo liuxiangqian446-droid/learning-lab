@@ -1,11 +1,12 @@
+import { renderTools } from './learning-tools.mjs';
 import { catalog } from './catalog.mjs';
 import { classroom } from './classroom.mjs';
 import { createAssessment, status, studyOrder } from './assessment.mjs';
-import { guest, readStudy, updateStudy } from './study-store.mjs?v=9';
-import { showStudyTool } from './study-tools.mjs?v=21';
+import { guest, readStudy, updateStudy } from './study-store.mjs?v=10';
+import { showStudyTool } from './study-tools.mjs?v=24';
 import { practiceScope, scopeLabels } from './practice-scope.mjs';
-import { createCurriculumUI, figureImage, printWithFigures } from './curriculum-ui.mjs?v=21';
-import { assessValue, answerHint, answerInputError } from './curriculum-model.mjs?v=6';
+import { createCurriculumUI, figureImage, printWithFigures } from './curriculum-ui.mjs?v=24';
+import { assessValue, answerHint, answerInputError } from './curriculum-model.mjs?v=9';
 
 const rail = document.querySelector('#subject-buttons');
 const path = document.querySelector('#knowledge-path');
@@ -17,7 +18,11 @@ document.querySelector('.site-brand').addEventListener('click',event=>{
   switchView('home');
 });
 const navigation = document.querySelector('#study-navigation');
-const views = { home:'首页', diagnose:'诊断', graph:'知识图谱', index:'知识点索引', history:'诊断历史', wrong:'错题本', plan:'七天补漏', english:'英语每日一句', vocabulary:'课堂词汇图谱', profiles:'孩子档案' };
+const views = {
+  home:'首页',diagnose:'诊断',asn:'概念快测',slider:'函数滑杆',graph:'知识图谱',tree:'技能树',
+  index:'知识点索引',history:'诊断历史',wrong:'错题本',improve:'改进方案',finals:'期末补漏',
+  english:'英语每日一句',vocabulary:'课堂词汇图谱',profiles:'孩子档案',search:'全站搜索',
+};
 const pageParams = new URLSearchParams(window.location.search);
 const bankParam = pageParams.get('bank');
 let fullCurriculum = !['sample','original'].includes(bankParam);
@@ -31,10 +36,17 @@ let assessment = null;
 let runId = null;
 let sessionProfile = guest;
 let recorded = false;
-const requestedView = pageParams.get('view');
+const requestedView = pageParams.get('view')==='plan'?'finals':pageParams.get('view');
 let view = Object.hasOwn(views,requestedView) ? requestedView : bankParam ? 'diagnose' : 'home';
 let demoOnEntry = false;
 let englishDay;
+let word;
+function openTopic(topic,edition='',target='diagnose'){
+  fullCurriculum=true;
+  curriculum.retest({goal:topic.id,subjectId:topic.subject||'math',grade:topic.grade,edition,scopeMode:'topic'});
+  switchView(target);
+}
+
 
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const activeProfile = () => {
@@ -90,8 +102,15 @@ function switchView(next) {
   confirmChange('切换页面',()=>{
     if (assessment?.next()) assessment=null;
     if (view==='diagnose' && fullCurriculum) curriculum.clearRun();
-    if (next==='home'||next==='index') fullCurriculum=true;
+    if(next==='plan')next='finals';
+    if(['home','index','asn','slider','tree','improve','finals','search'].includes(next))fullCurriculum=true;
     view=next;
+    const route=new URL(location.href);
+    if(view==='home')route.searchParams.delete('view');
+    else route.searchParams.set('view',view);
+    if(fullCurriculum)route.searchParams.delete('bank');
+    if(view!=='vocabulary')route.searchParams.delete('word');
+    if(location.protocol!=='file:')history.replaceState(null,'',route);
     window.scrollTo(0,0);
     render(true);
   });
@@ -459,6 +478,11 @@ function renderReport(subject, report) {
 }
 
 function retest(run) {
+  if(run.subjectId==='coding')return;
+  if(run.bank==='concept'||run.bank==='practice'){
+    openTopic({id:run.goal,subject:run.subjectId,grade:run.grade},run.edition);
+    return;
+  }
   if(run.bank==='curriculum'){
     fullCurriculum=true;view='diagnose';curriculum.retest(run);render(true);return;
   }
@@ -483,6 +507,16 @@ function preview(run) {
   for(const item of run.results) results.append(row(item.name,item.status));
   const note=run.studyNext?.map(item=>item.name).join('、');
   if(note) panel.append(el('p','建议先补 '+note,'support'));
+  if(run.bank==='concept'||run.bank==='practice'){
+    const details=el('div',undefined,'learning-card check-results');
+    for(const item of run.answers){
+      const entry=el('article');
+      entry.append(el('strong',item.name),el('p',item.prompt),el('p','你的答案 · '+answerText(item,item.value)+'　参考答案 · '+answerText(item,item.answer),'hint'));
+      if(item.explanation)entry.append(el('p',item.explanation));
+      details.append(entry);
+    }
+    panel.append(details);
+  }
   panel.append(results,button('导出这份报告',()=>download(run,'诊断历史.json')),button('返回诊断历史',()=>render(true)));
 }
 
@@ -552,10 +586,14 @@ function render(focus = false) {
     else {
       try {
         const state=readStudy();
-        showStudyTool(view,{el,button,panel,refresh:()=>render(true),profile:state.active,retest,preview,
+        const ui={el,button,panel,word,views,openTopic,
+          openEnglish:day=>{englishDay=day;switchView('english');},
+          openWord:value=>{word=value;switchView('vocabulary');},
+          refresh:()=>render(true),profile:state.active,retest,preview,
           answerForm,answerText,download,switchView,englishDay,makeId,confirmAction,assessValue,figureImage,printWithFigures,svgImage:figureImage,
-          startProfile:id=>{updateStudy(next=>{next.active=id;});assessment=null;englishDay=undefined;render(true);},
-          chooseEnglish:day=>{englishDay=day;window.scrollTo(0,0);render(true);}},state);
+          startProfile:id=>{updateStudy(next=>{next.active=id;});assessment=null;englishDay=undefined;word=undefined;render(true);},
+          chooseEnglish:day=>{englishDay=day;window.scrollTo(0,0);render(true);}};
+        if(!renderTools(view,ui,state))showStudyTool(view,ui,state);
       } catch { panel.append(el('h2',views[view]),el('p','无法读取浏览器本机记录。请检查存储权限或备份文件。','error')); }
     }
   }

@@ -1,5 +1,5 @@
-import { subjects, gradeName, graphSubject, normalizeChapter, volumeOf, asText } from './curriculum-model.mjs?v=6';
-import { inEdition, topicStage } from './catalog-editions.mjs?v=4';
+import { subjects, gradeName, graphSubject, normalizeChapter, volumeOf, asText } from './curriculum-model.mjs?v=9';
+import { inEdition, topicStage } from './catalog-editions.mjs?v=6';
 
 const stageLabels={all:'全部',primary:'小学',junior:'初中',senior:'高中'};
 const topicTypes={conceptual:'概念知识',procedural:'程序性技能',factual:'事实知识',metacognitive:'元认知知识'};
@@ -294,7 +294,7 @@ export function mountGraphExplorer({panel, graph, db, subject, goal, el, button,
     const meta=el('p',undefined,'explore-topic-meta');
     meta.append(el('span',stageLabels[topicStage(selected)],'topic-stage stage-'+topicStage(selected)),el('code',selected.id));
     detail.append(title,meta,button('诊断这个知识点',()=>diagnose(selected),'explore-diagnose'));
-    if(graph.edition&&!selected.catalog)detail.append(el('p','此先修点尚无本教材的映射，诊断时使用主目录。','hint'));
+    if(!inEdition(selected,graph.edition))detail.append(el('p','此先修点尚无本教材的映射，诊断时使用主目录。','hint'));
     const data=el('dl',undefined,'explore-topic-facts');
     for(const [label,value] of [[ai?'学段':courseCategories?'册次':'年级／册次',volumeLabel(selected)],[ai?'素养维度':'领域',selected.domain],
       ['类型',topicTypes[selected.type]],['章节',ai?null:selected.chapter]]) {

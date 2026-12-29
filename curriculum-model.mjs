@@ -1,11 +1,11 @@
 import './upstream/engine.js?v=3';
-import { getEdition, projectTopic, inEdition } from './catalog-editions.mjs?v=4';
+import { getEdition, projectTopic, inEdition } from './catalog-editions.mjs?v=6';
 
 export const E=globalThis.DiagEngine;
 export const subjects = {
   math:'数学',chinese:'语文',english:'英语',physics:'物理',chemistry:'化学',biology:'生物',
   history:'历史',geography:'地理',morality:'道德与法治',science:'科学',politics:'思想政治',
-  ai_literacy:'人工智能素养',coding:'编程',
+  ai_literacy:'人工智能素养',
 };
 export const aiModes = {topic:'单知识点',chapter:'按维度',grade:'整学段'};
 export const aiStages = {1:'小学',7:'初中',10:'高中'};
@@ -28,7 +28,7 @@ export const asText = value => Array.isArray(value) ? value.map(asText).join('�
 
 const requests=new Map();
 async function read(name) {
-  if(!requests.has(name)) requests.set(name,fetch(new URL('./source-data/'+name+'.json?v=e8284bb',import.meta.url))
+  if(!requests.has(name)) requests.set(name,fetch(new URL('./source-data/'+name+'.json?v=tools1',import.meta.url))
     .then(response=>{if(!response.ok)throw Error('无法读取 '+name);return response.json();})
     .catch(error=>{requests.delete(name);throw error;}));
   return requests.get(name);
@@ -43,10 +43,6 @@ function bookOrder(topic) {
 }
 
 function displayTopic(topic) {
-  if(topic.subject==='coding'){
-    return {...topic,catalog:{year:gradeNames[topic.grade],volume:'编程闯关',
-      unit:topic.chapter.split(' · ').at(-1)}};
-  }
   if(topic.subject==='ai_literacy'){
     const year=aiStages[topic.grade];
     return {...topic,catalog:{year,volume:topic.chapter,unit:topic.domain}};
@@ -60,8 +56,8 @@ function displayTopic(topic) {
 }
 
 export async function getIndex() {
-  if (!index.has('all')) index.set('all',Promise.all([read('topics'),read('dependencies'),read('cn-curriculum-standards'),read('id-aliases'),read('ai-literacy-cross-links'),read('coding-cross-links')])
-    .then(([raw,dependencies,standards,aliases,aiLinks,codingLinks])=>{
+  if (!index.has('all')) index.set('all',Promise.all([read('topics'),read('dependencies'),read('cn-curriculum-standards'),read('id-aliases'),read('ai-literacy-cross-links')])
+    .then(([raw,dependencies,standards,aliases,aiLinks])=>{
       const topics=raw.map(displayTopic);
       const byId=new Map(topics.map(row=>[row.id,row]));
       const crossLinks=new Map();
@@ -69,8 +65,8 @@ export async function getIndex() {
         if(!crossLinks.has(from))crossLinks.set(from,[]);
         crossLinks.get(from).push(byId.get(to));
       }
-      for(const {aiTopicId,codingTopicId,linkedTopicId} of [...aiLinks.links,...codingLinks.links]){
-        const from=aiTopicId??codingTopicId;
+      for(const {aiTopicId,linkedTopicId} of aiLinks.links){
+        const from=aiTopicId;
         if(!byId.has(from)||!byId.has(linkedTopicId))continue;
         connect(from,linkedTopicId);
         connect(linkedTopicId,from);
@@ -91,7 +87,7 @@ export async function getGraph(subject, editionId='') {
   if(!edition)return {...base,edition};
   const order=id=>edition.order?.get(id)??Number.MAX_SAFE_INTEGER;
   const topics=base.graph.topics.map(topic=>projectTopic(topic,edition)).sort((a,b)=>
-    a.grade-b.grade || (termOrder[a.semester]??3)-(termOrder[b.semester]??3) || bookOrder(a)-bookOrder(b) || order(a.id)-order(b.id));
+    a.grade-b.grade || bookOrder(a)-bookOrder(b) || (termOrder[a.semester]??3)-(termOrder[b.semester]??3) || order(a.id)-order(b.id));
   const byId=Object.fromEntries(topics.map(topic=>[topic.id,topic]));
   return {db:base.db,graph:{...base.graph,topics,byId,edition},edition};
 }

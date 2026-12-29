@@ -1,11 +1,11 @@
 import { E, subjects, stageModes, aiModes, questionRevision, gradeName, graphSubject, normalizeChapter, volumeOf, asText,
   getIndex, getGraph, selectTargets, startSession, assessValue, applyResult, summarizeAsReport,
-  questionSpec, answerHint, answerInputError } from './curriculum-model.mjs?v=6';
-import { readStudy, updateStudy, draftKey, activeStudyProfile, setStudyEdition } from './study-store.mjs?v=9';
-import { getEdition, preferredEdition, projectTopic, inEdition, topicStage, editionPicker } from './catalog-editions.mjs?v=4';
-import { mountTopicIndex } from './topic-index.mjs?v=6';
-import { mountGraphExplorer } from './graph-explorer.mjs?v=14';
-import { createLearningRoute } from './home-learning-route.mjs';
+  questionSpec, answerHint, answerInputError } from './curriculum-model.mjs?v=9';
+import { readStudy, updateStudy, draftKey, activeStudyProfile, setStudyEdition } from './study-store.mjs?v=10';
+import { getEdition, preferredEdition, projectTopic, inEdition, topicStage, editionPicker } from './catalog-editions.mjs?v=6';
+import { mountTopicIndex } from './topic-index.mjs?v=8';
+import { mountGraphExplorer } from './graph-explorer.mjs?v=16';
+import { createLearningRoute } from './home-learning-route.mjs?v=2';
 
 export function figureImage(figure, label) {
   if(typeof figure!=='string')return null;
@@ -191,6 +191,7 @@ export function createCurriculumUI(ui) {
   }
   function retest(run) {
     editionOverride=run.edition??'';
+    searchText='';searchStage='all';browserOpen=false;
     Object.assign(config,{subject:run.subjectId,goal:run.goal,grade:run.grade??7,volume:'',chapter:'',
       mode:stageModes[run.scopeMode]?run.scopeMode:'topic',progress:run.progress??'全', limit:run.questionLimit??40, confirm:run.confirm??3});
     clearRun();
@@ -297,7 +298,7 @@ export function createCurriculumUI(ui) {
       cards.append(card);
     }
     grades.append(el('h3',subjects[config.subject]+(config.subject==='ai_literacy'?' · 选择学段':'年级与模块')),cards);
-    if(config.subject==='science')grades.append(el('p','初中科学采用浙教版，九年级下册按 2013 审定旧版补充。','hint'));
+    if(config.subject==='science'&&!graph.edition)grades.append(el('p','初中科学采用浙教版，九年级下册按 2013 审定旧版补充。','hint'));
     if(config.subject==='ai_literacy')grades.append(el('p','按价值观、知识、技能和思维四个维度练习。题目由 AI 生成，尚未经教师审核。','hint'));
     catalog.append(grades);
     panel.append(catalog);
@@ -318,7 +319,7 @@ export function createCurriculumUI(ui) {
         render('graph');
       },
       diagnose:topic=>{
-        if(!graph.edition||!topic.catalog)editionOverride='';
+        if(!graph.edition||!inEdition(topic,graph.edition))editionOverride='';
         Object.assign(config,{subject:graphSubject(topic),goal:topic.id,grade:topic.grade,
           volume:volumeOf(topic),chapter:normalizeChapter(topic),mode:'topic'});
         clearRun();switchView('diagnose');
@@ -329,6 +330,9 @@ export function createCurriculumUI(ui) {
   function selection() {
     const all=graph.topics.filter(t=>!t.external && graphSubject(t)===config.subject && inEdition(t,graph.edition) && E.isTestable(graph,t.id));
     const grades=[...new Set(all.map(t=>t.grade))].sort((a,b)=>a-b);
+    // 从索引或历史进入时，优先采用当前教材映射的年级。
+    const selectedGoal=all.find(t=>t.id===config.goal);
+    if(selectedGoal)config.grade=selectedGoal.grade;
     if(!grades.includes(config.grade))config.grade=grades[0];
     const inGrade=all.filter(t=>t.grade===config.grade);
     const volumes=[...new Set(inGrade.map(volumeOf))];

@@ -1,12 +1,16 @@
 {
   "files": {
     "topics": {
-      "rows": 4422,
-      "sha": "4f23ecdbe91729373b855e7f55d35e780df4d8b8"
+      "rows": 4412,
+      "sha": "4f23ecdbe91729373b855e7f55d35e780df4d8b8",
+      "localSha": "be7912d03cdf10f0abe37220419caa15d2ef536d",
+      "localChange": "移除编程课及相关先修关系"
     },
     "dependencies": {
-      "rows": 7077,
-      "sha": "b193d90b0c94bd39d8b86334cea051d2f5762d17"
+      "rows": 7068,
+      "sha": "b193d90b0c94bd39d8b86334cea051d2f5762d17",
+      "localSha": "7449d4c0c7ecb298d8f9b7fb1e9836749851874b",
+      "localChange": "移除编程课及相关先修关系"
     },
     "cn-curriculum-standards": {
       "rows": 19,
@@ -19,7 +23,7 @@
     },
     "questions/math": {
       "rows": 3700,
-      "sha": "901f971ca7f75de87181d56e61f25208e8fff504"
+      "sha": "6d64c6addcbc7955f2045019e0002c8766f1b4e0"
     },
     "questions/chinese": {
       "rows": 3308,
@@ -31,15 +35,17 @@
     },
     "questions/physics": {
       "rows": 1076,
-      "sha": "96f630722b2b455489da83ad74d724a8eadd472f"
+      "sha": "50c6d59720c657d9ab94979d13b532f3ad08eb9f"
     },
     "questions/chemistry": {
       "rows": 588,
-      "sha": "1dd516d3420562895c5f313dc98921c927e8b049"
+      "sha": "619f0607f1e7c02a54bc73b2e33f552434d02003"
     },
     "questions/biology": {
       "rows": 804,
-      "sha": "d170affdf4f9b7216d5c8619fbe0e9716338048c"
+      "sha": "8a088998121532432bd77ee47aeb48423b768eca",
+      "localSha": "088c2047b4d579b722c0687997b40f26d10aa875",
+      "localChange": "cnb_h127_q4 图注由 11 调到 12，左侧文字内移。"
     },
     "questions/history": {
       "rows": 1016,
@@ -47,7 +53,7 @@
     },
     "questions/geography": {
       "rows": 712,
-      "sha": "7529ebf8b05b82e77ff0824ca8f6baff01e59aad"
+      "sha": "779b22278acb341c357a6da6d87103f27066eda4"
     },
     "questions/morality": {
       "rows": 1076,
@@ -55,7 +61,7 @@
     },
     "questions/science": {
       "rows": 1616,
-      "sha": "7ad5a1d490ca01b04cbf3d9698ffdbb4cea6c321"
+      "sha": "4906464906517d488e060f3affd006fb1cca114b"
     },
     "questions/politics": {
       "rows": 612,
@@ -69,29 +75,21 @@
       "rows": 144,
       "sha": "064c6eb7bb9817d24957a86e07b6f4e195c36828"
     },
-    "coding-cross-links": {
-      "rows": 2,
-      "sha": "579d43195978e3748c4d8a54c97feb4de7886fad"
-    },
     "english/days": {
       "rows": 180,
       "sha": "3aebf3d959d3c089f224b7dbb62c7bac7016b27a"
-    },
-    "questions/coding": {
-      "rows": 40,
-      "sha": "9583e5d8091b9c0ad58af55fde2f328a95cac1c3"
     }
   },
   "questionTypes": {
     "numeric": 3026,
-    "choice": 14799,
+    "choice": 14759,
     "self": 6,
     "short": 25
   },
-  "figures": 1248,
+  "figures": 2026,
   "engine": "fed77aaa532cca9f4c932ca3649bb29d97e60368",
   "englishVisuals": "91fca5d35e055235067e6d252b555f3efca712fd",
-  "upstreamCommit": "e8284bb3ab25d3292e8f3fc09fe3be9e66b24e29",
+  "upstreamCommit": "315468803cd15fecee17b0c046ef14d621b5ed0b",
   "editions": {
     "hujiao-english": {
       "rows": 46,
@@ -115,7 +113,7 @@
     },
     "hujiao-math": {
       "rows": 195,
-      "sha": "ac0f1384b1745ef0509aa4d1d9c3565beafdb9a3",
+      "sha": "a469938a5c4b7b35b667312c9b8e4a03c0217ab5",
       "status": "draft"
     },
     "zhongtu-geography-junior": {
@@ -235,17 +233,117 @@
     },
     "sujiao-math": {
       "rows": 277,
-      "sha": "33fe7d9b985ae324d551a380051ec1d175cbd8a7",
+      "sha": "d7c5197917d4d32a7f9623e26bacb8153d9e6360",
       "status": "draft"
     },
     "yilin-english": {
       "rows": 230,
-      "sha": "a2866fc5972cd4c0c086985cf851e5ba5d54fad8",
+      "sha": "3f8d59beb03485d8fa902d1cbf8f4bd284878a14",
       "status": "draft"
     },
     "lujiao-math-junior": {
       "rows": 297,
       "sha": "df05897947a4f7f5c0c40159ab1fef6b9bcebe5a",
+      "status": "draft"
+    },
+    "beijing-biology-junior": {
+      "rows": 63,
+      "sha": "5291b5a64c57718a4462517561f2c9419285ac9c",
+      "status": "draft"
+    },
+    "beijing-chemistry-junior": {
+      "rows": 36,
+      "sha": "c58dc3e7d5cca1ab0da4ae8e7985f571a939fc00",
+      "status": "draft"
+    },
+    "beijing-english": {
+      "rows": 194,
+      "sha": "6760caa0dffa6ccf96f5dd4f357a9aadb65ea39c",
+      "status": "draft"
+    },
+    "beijing-math-junior": {
+      "rows": 273,
+      "sha": "6bd9a5c4f6ab2da6942ad382c2496e4e6364d6a8",
+      "status": "draft"
+    },
+    "beijing-math": {
+      "rows": 248,
+      "sha": "7f69be2bdafa1f58a1b1c3e702d16ffb6a4e78e3",
+      "status": "draft"
+    },
+    "hukeji-math-junior": {
+      "rows": 292,
+      "sha": "9a242a4ffa35eb8968d3d896b1b8f7528a3dab74",
+      "status": "draft"
+    },
+    "jiaoke-physics-junior": {
+      "rows": 81,
+      "sha": "0a1942075c404fb6914561b8cf4b3874e35d1208",
+      "status": "draft"
+    },
+    "jiaoke-science": {
+      "rows": 262,
+      "sha": "3a1e1221de020f14e54aeae617e5c25698abb450",
+      "status": "draft"
+    },
+    "qingdao-math-junior": {
+      "rows": 292,
+      "sha": "012984cc13dd4c5def713e12e8981221ee80c21d",
+      "status": "draft"
+    },
+    "qingdao-math": {
+      "rows": 250,
+      "sha": "a0ab1f1a9c62120b4d380bc841688d89e7e67ddc",
+      "status": "draft"
+    },
+    "qingdao-science": {
+      "rows": 99,
+      "sha": "43037bf80ca9440cc211631b6ff33048d0963759",
+      "status": "draft"
+    },
+    "sujiao-biology-junior": {
+      "rows": 61,
+      "sha": "bae0328aeee47bb3c56ecaa2271fb64d961b6cae",
+      "status": "draft"
+    },
+    "suke-biology-junior": {
+      "rows": 64,
+      "sha": "d23347a04e55d98a66c33f3ba3a3588a59de91c9",
+      "status": "draft"
+    },
+    "suke-math-junior": {
+      "rows": 278,
+      "sha": "015c18d6aa66706cd78fdc254d23c45a5bdc5036",
+      "status": "draft"
+    },
+    "suke-physics-junior": {
+      "rows": 80,
+      "sha": "bb439004cad4eed548f2bd76928365fc1a587a6a",
+      "status": "draft"
+    },
+    "xiangjiao-geography-junior": {
+      "rows": 51,
+      "sha": "9e17db8bf47d9fdb73c040051a9168136df3285c",
+      "status": "draft"
+    },
+    "xiangjiao-geography-senior": {
+      "rows": 94,
+      "sha": "bbbcd3c203903a87287d8ae8552e998043b354b7",
+      "status": "draft"
+    },
+    "xiangjiao-math-junior": {
+      "rows": 273,
+      "sha": "b336ae0aeeb2ea9dc192409f3cb6d401fb488979",
+      "status": "draft"
+    },
+    "xiangjiao-math-senior": {
+      "rows": 249,
+      "sha": "fdae0f12a8cf57b9efe5de1901215f5dbd6b5ed4",
+      "status": "draft"
+    },
+    "yilin-english-junior": {
+      "rows": 136,
+      "sha": "9e14c3d2bdb7a3c48b402d5ae46c55257c9a399c",
       "status": "draft"
     }
   },

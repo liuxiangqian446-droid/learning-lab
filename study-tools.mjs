@@ -1,19 +1,17 @@
-import { renderVocabulary } from './vocabulary-ui.mjs?v=5';
-import { renderEnglishPractice } from './english-practice.mjs?v=4';
-import { wrongEntries, reviewWrong, setWrongDismissed, updateStudy, mergeStudy, guest, removeStudyProfile, activeStudyProfile } from './study-store.mjs?v=9';
-import { E, subjects, getGraph, getQuestionBank, graphSubject, gradeName, asText, questionRevision, questionSpec } from './curriculum-model.mjs?v=6';
-import { preferredEdition, editionChoices, editionLabel, editionPicker, inEdition } from './catalog-editions.mjs?v=4';
+import { renderVocabulary } from './vocabulary-ui.mjs?v=6';
+import { renderEnglishPractice } from './english-practice.mjs?v=5';
+import { wrongEntries, reviewWrong, setWrongDismissed, updateStudy, mergeStudy, guest, removeStudyProfile } from './study-store.mjs?v=10';
+import { subjects, getQuestionBank, asText, questionRevision, questionSpec } from './curriculum-model.mjs?v=9';
+import { preferredEdition, editionChoices, editionLabel, editionPicker } from './catalog-editions.mjs?v=6';
 
 const childGrades=['一年级','二年级','三年级','四年级','五年级','六年级','七年级','八年级','九年级','高一','高二','高三'];
 const textbooks=['人教版','统编版','教科版','北师大版','苏教版','沪教版','外研版','译林版','其他'];
 
-const dayMs = 86400000;
 const dateLabel = value => new Date(value).toLocaleDateString('zh-CN');
 
 export function showStudyTool(view, ui, state) {
   const { el, button, panel, refresh, profile, retest, preview, answerForm, answerText, download, startProfile } = ui;
   const runs = state.runs.filter(r=>r.profile===profile).sort((a,b)=>Date.parse(b.saved)-Date.parse(a.saved));
-  const wrong = wrongEntries(state,profile);
   const profileName=state.profiles.find(row=>row.id===profile)?.name;
 
   function heading(title, help) {
@@ -63,10 +61,10 @@ export function showStudyTool(view, ui, state) {
     heading('诊断历史',profileName?'当前档案 · '+profileName:'查看这个浏览器里完成的练习。');
     const latest = new Map();
     for (const run of runs) for (const result of run.results) {
-      if (result.status === '未测' || latest.has(JSON.stringify([run.bank,run.subjectId,result.id]))) continue;
+      if (run.subjectId==='coding' || result.status === '未测' || latest.has(JSON.stringify([run.bank,run.subjectId,result.id]))) continue;
       latest.set(JSON.stringify([run.bank,run.subjectId,result.id]),{ result, run });
     }
-    const weak = [...latest.values()].filter(({result})=>['两题均错','表现不稳','薄弱'].includes(result.status));
+    const weak = [...latest.values()].filter(({result})=>['两题均错','表现不稳','薄弱','需巩固'].includes(result.status));
     const controls=el('div',undefined,'tool-filters');
     const filter=subjectFilter(runs,run=>run);
     const body=el('div',undefined,'record-groups');
@@ -74,10 +72,10 @@ export function showStudyTool(view, ui, state) {
       const matches=run=>!filter.select.value||run.subjectId===filter.select.value;
       body.replaceChildren(
         list('近期薄弱点',weak.filter(({run})=>matches(run)),({ result,run })=>
-          line(result.name,result.status,button('再测所在专题',()=>retest(run)))),
+          line(result.name,result.status,...(run.subjectId==='coding'?[]:[button('再测所在专题',()=>retest(run))]))),
         list('已完成诊断',runs.filter(matches),run=>line(run.subject+' · '+run.unit,
           [dateLabel(run.saved),editionLabel(run.edition),'实际作答 '+run.answers.filter(a=>a.value!==null).length+' 题'].filter(Boolean).join(' · '),
-          button('查看报告',()=>preview(run)),button('再测',()=>retest(run)))));
+          button('查看报告',()=>preview(run)),...(run.subjectId==='coding'?[]:[button('再测',()=>retest(run))]))));
     }
     filter.select.addEventListener('change',renderRecords);
     controls.append(filter.field);
@@ -87,7 +85,7 @@ export function showStudyTool(view, ui, state) {
 
   if (view === 'wrong') {
     heading('错题本',profileName?'当前档案 · '+profileName:'重做错题，查看到期复测。');
-    const records=wrongEntries(state,profile,Date.now(),true);
+    const records=wrongEntries(state,profile,Date.now(),true).filter(row=>row.run.subjectId!=='coding');
     const banks=new Set(records.filter(({run,item})=>run.bank==='curriculum'&&item.questionId&&
       Object.hasOwn(subjects,run.subjectId)).map(({run})=>run.subjectId));
     if(banks.has('politics'))banks.add('morality');
@@ -199,98 +197,6 @@ export function showStudyTool(view, ui, state) {
     return;
   }
 
-  if (view === 'plan') {
-    heading('七天补漏','用当前档案的错题和近期诊断排练习。第七天回头复测。');
-    const priorities=new Map();
-    for(const entry of wrong.filter(row=>row.stage<4)) {
-      const key=JSON.stringify([entry.run.bank,entry.run.subjectId,entry.run.goal]);
-      if(!priorities.has(key)) priorities.set(key,entry.run);
-    }
-    const seen=new Set();
-    for(const run of runs) {
-      const key=JSON.stringify([run.bank,run.subjectId,run.goal]);
-      if(!seen.has(key) && !priorities.has(key) && run.results.some(x=>['两题均错','表现不稳','薄弱'].includes(x.status))) {
-        priorities.set(key,run);
-      }
-      seen.add(key);
-    }
-    const units=[...priorities.values()].slice(0,6);
-    if(!units.length) {
-      panel.append(el('p','当前档案还没有薄弱点。可以按学科和年级生成基础复习计划。','hint'));
-    }
-    const controls=el('div',undefined,'curriculum-controls learning-card');
-    const picker=el('select'); picker.id='plan-subject';
-    for(const [key,name] of Object.entries(subjects)) {
-      const option=el('option',name);option.value=key;picker.add(option);
-    }
-    const grade=el('select'); grade.id='plan-grade';
-    const subjectLabel=el('label','计划学科');subjectLabel.htmlFor=picker.id;
-    const gradeLabel=el('label','计划年级');gradeLabel.htmlFor=grade.id;
-    const notices=el('p','','hint');notices.setAttribute('role','status');
-    const stage=el('div',undefined,'plan-stage');
-    let selectedGraph, gradeRequest=0;
-    async function changeSubject() {
-      const stamp=++gradeRequest, subject=picker.value;
-      gradeLabel.textContent=subject==='ai_literacy'?'计划学段':'计划年级';
-      grade.disabled=generate.disabled=true;
-      try {
-        const {graph}=await getGraph(subject,preferredEdition(activeStudyProfile(state),subject));
-        if(stamp!==gradeRequest||!controls.isConnected) return;
-        selectedGraph=graph;
-        if(graph.edition?.courseCategories)gradeLabel.textContent='课程类别';
-        grade.replaceChildren();
-        const topics=graph.topics.filter(t=>graphSubject(t)===subject&&!t.external&&inEdition(t,graph.edition));
-        const levels=[...new Set(topics.map(t=>t.grade))].sort((a,b)=>a-b);
-        for(const level of levels) {
-          const option=el('option',gradeName(level,topics.find(t=>t.grade===level)));option.value=String(level);grade.add(option);
-        }
-        grade.disabled=generate.disabled=!levels.length;
-        notices.textContent=graph.edition?'按当前档案的 '+graph.edition.label+' 已映射范围安排章节。':'';
-      }catch {if(stamp===gradeRequest)notices.textContent='学科数据暂时无法读取。';}
-    }
-    const generate=button('生成七天计划',()=>{
-      if(!selectedGraph)return;
-      const subject=picker.value, level=Number(grade.value);
-      const existing=units.filter(run=>{
-        if(run.subjectId!==subject)return false;
-        if(!selectedGraph.edition)return run.grade==null||run.grade===level;
-        const topic=selectedGraph.byId[run.goal];
-        return topic?.catalog&&topic.grade===level;
-      }).map(run=>selectedGraph.edition?{...run,edition:selectedGraph.edition.id,grade:level,scopeMode:'topic'}:run);
-      const candidates=selectedGraph.topics.filter(t=>graphSubject(t)===subject && t.grade===level &&
-        inEdition(t,selectedGraph.edition) && E.isTestable(selectedGraph,t.id));
-      const highValue=candidates.slice().sort((a,b)=>selectedGraph.dependents[b.id].length-selectedGraph.dependents[a.id].length);
-      const selected=new Set(existing.map(run=>run.goal));
-      const fill=highValue.filter(t=>!selected.has(t.id)).slice(0,Math.max(0,6-existing.length));
-      const order=E.topoSort(selectedGraph,fill.map(t=>t.id));
-      const generated=order.map(id=>({bank:'curriculum',subjectId:subject,goal:id,grade:level,subject:subjects[subject],
-        scopeMode:'topic',edition:selectedGraph.edition?.id??'',unit:selectedGraph.byId[id].name}));
-      showPlan([...existing,...generated]);
-    },'primary');
-    picker.addEventListener('change',changeSubject);
-    const subjectControl=el('div');subjectControl.append(subjectLabel,picker);
-    const gradeControl=el('div');gradeControl.append(gradeLabel,grade);
-    const runControl=el('div');runControl.append(generate);
-    controls.append(subjectControl,gradeControl,runControl);panel.append(controls,notices,stage);
-    function showPlan(entries) {
-      stage.replaceChildren();
-      if(!entries.length){stage.append(el('p','这个范围没有可安排的题目。','hint'));return;}
-      const start=new Date();
-      const planned=Array.from({length:7},(_,i)=>({i,run:i===6?null:entries[i%entries.length],date:start.getTime()+i*dayMs}));
-      const list=el('ol',undefined,'tool-list');
-      for(const day of planned) {
-        list.append(line('第 '+(day.i+1)+' 天 · '+dateLabel(day.date),
-          day.run ? day.run.subject+' · '+day.run.unit : '复测前六天的薄弱点',
-          button(day.run?'打开专题':wrong.length?'去错题本':'从第一项复测',
-            ()=>day.run?retest(day.run):wrong.length?ui.switchView('wrong'):retest(entries[0]))));
-      }
-      stage.append(el('h3','从今天开始'),list);
-    }
-    if(units.length)showPlan(units);
-    changeSubject();
-    return;
-  }
-
   if (view === 'profiles') {
     heading('孩子档案','为每个孩子单独保存诊断记录和错题。档案存放在当前浏览器。');
     const grid=el('div',undefined,'profile-grid');
@@ -349,7 +255,7 @@ export function showStudyTool(view, ui, state) {
       }).filter(Boolean);
       if(custom.length)card.append(el('p',custom.join(' / '),'hint'));
       const count=state.runs.filter(run=>run.profile===row.id).length;
-      card.append(el('p',(active?'当前档案 · ':'')+count+' 次诊断','hint'));
+      card.append(el('p',(active?'当前档案 · ':'')+count+' 次学习记录','hint'));
       const actions=el('div',undefined,'actions');
       if(active)actions.append(button('查看诊断历史',()=>ui.switchView('history')));
       else actions.append(button('设为当前档案',()=>startProfile(row.id),'primary'));
@@ -399,5 +305,5 @@ export function showStudyTool(view, ui, state) {
   }
 
   if(view==='english')renderEnglishPractice(ui,state);
-  if(view==='vocabulary')renderVocabulary(ui,state);
+  if(view==='vocabulary')renderVocabulary(ui,state,{word:ui.word});
 }

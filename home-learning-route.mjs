@@ -4,7 +4,7 @@ const stations = [
   { x: 285, y: 181, title: '做一轮诊断', detail: '选单知识点或整章开始诊断。答错时，系统会根据题库和先修关系进一步确认。', view: 'diagnose', action: '开始诊断' },
   { x: 408, y: 79, title: '按报告顺序补学', detail: '回看报告里优先检查的薄弱点，从需要先补的基础开始，再回到原知识点。', view: 'history', action: '查看诊断历史' },
   { x: 527, y: 156, title: '重做错题', detail: '在错题本重做答错或跳过的题。也可以按学科筛选后打印练习，再做一遍。', view: 'wrong', action: '打开错题本' },
-  { x: 651, y: 57, title: '七天补漏与复测', detail: '按近期错题和诊断结果安排七天练习，第七天回头复测，看看还有哪些地方需要巩固。', view: 'plan', action: '打开七天补漏' },
+  { x: 651, y: 57, title: '期末补漏与复测', detail: '按近期错题和诊断结果安排七天练习，第七天回头复测，看看还有哪些地方需要巩固。', view: 'finals', action: '打开期末补漏' },
 ];
 
 const svgNamespace = 'http://www.w3.org/2000/svg';

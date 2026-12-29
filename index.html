@@ -8,7 +8,8 @@
   <link rel="stylesheet" href="./screen.css?v=18">
   <link rel="stylesheet" href="./graph-explorer.css?v=10">
   <link rel="stylesheet" href="./home.css?v=5">
-  <script type="module" src="./screen.mjs?v=27"></script>
+  <link rel="stylesheet" href="./learning-tools.css">
+  <script type="module" src="./screen.mjs?v=30"></script>
 </head>
 <body>
   <header class="topbar">
@@ -96,7 +97,7 @@
           </li>
           <li class="learning-card">
             <h3>重做错题，复测薄弱点</h3>
-            <p>从「错题本」重做错题，或用「七天补漏」安排复习。多人共用设备时，先在「孩子档案」切到对应的孩子，之后的诊断、错题和英语练习会分别记录。</p>
+            <p>从「错题本」重做错题，或用「期末补漏」安排复习。多人共用设备时，先在「孩子档案」切到对应的孩子，之后的诊断、错题和英语练习会分别记录。</p>
           </li>
         </ol>
       </section>
@@ -117,6 +118,26 @@
         <h2 id="guide-features-title">功能亮点</h2>
         <div class="guide-features">
           <article class="learning-card">
+            <h3><a href="./?view=search" data-guide-view="search">全站搜索</a></h3>
+            <p>输入关键词查找知识点、练习题、词汇、每日一句和活页课件。点开结果即可学习。</p>
+          </article>
+          <article class="learning-card">
+            <h3><a href="./?view=asn" data-guide-view="asn">概念快测</a></h3>
+            <p>选学段做 6 道判断题，读反例和理由，按诊断卡找到需要巩固的知识点。</p>
+          </article>
+          <article class="learning-card">
+            <h3><a href="./?view=slider" data-guide-view="slider">函数滑杆</a></h3>
+            <p>拖动参数观察直线和抛物线，看看图像的交点、顶点与增减性如何变化。</p>
+          </article>
+          <article class="learning-card">
+            <h3><a href="./?view=tree" data-guide-view="tree">技能树</a></h3>
+            <p>查看当前档案各章的掌握情况，选中一个知识点就能去练习。</p>
+          </article>
+          <article class="learning-card">
+            <h3><a href="./?view=improve" data-guide-view="improve">改进方案</a></h3>
+            <p>根据薄弱点和到期错题，按先修顺序制定个人练习计划。</p>
+          </article>
+          <article class="learning-card">
             <h3><a href="./?view=index" data-guide-view="index">知识点索引</a></h3>
             <p>按学科、年级筛选，支持搜索知识点名称、编号和章节。找到了就能打开对应图谱或直接诊断。</p>
           </article>
@@ -133,7 +154,7 @@
             <p>从已完成的诊断里收集答错和暂时跳过的题。可按学科和复测状态筛选、重做，也可打印含题图、选项和作答栏的练习页。</p>
           </article>
           <article class="learning-card">
-            <h3><a href="./?view=plan" data-guide-view="plan">七天补漏</a></h3>
+            <h3><a href="./?view=finals" data-guide-view="finals">期末补漏</a></h3>
             <p>结合错题和近期薄弱点生成复习安排，第七天回头复测。还没有记录时，也可以按学科和年级生成基础复习计划。</p>
           </article>
           <article class="learning-card">
